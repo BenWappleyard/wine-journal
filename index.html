@@ -1364,6 +1364,45 @@
   #photo-viewer-img.is-web { object-fit: contain; border-radius: 0; mix-blend-mode: multiply; }
   #photo-viewer-img.is-photo { box-shadow: 0 12px 40px rgba(35,40,42,0.25); }
 
+  /* ── CARD → WINE PAGE MORPH ──────────────────────── */
+  /* Shared pieces (image, name, producer line, rating) fly between card and page;
+     the card's background spreads out into the page; the list recedes. */
+  ::view-transition-group(*) {
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  ::view-transition-old(wj-img),
+  ::view-transition-new(wj-img) {
+    height: 100%;
+    object-fit: contain;
+  }
+  /* Text grows in proportion (never stretched), anchored on the left */
+  ::view-transition-old(wj-name), ::view-transition-new(wj-name),
+  ::view-transition-old(wj-meta), ::view-transition-new(wj-meta),
+  ::view-transition-old(wj-score), ::view-transition-new(wj-score) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+  ::view-transition-group(wj-card) { overflow: clip; }
+  ::view-transition-old(wj-card),
+  ::view-transition-new(wj-card) {
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  ::view-transition-old(wj-card) { animation: wjFadeOut 0.18s ease both; }
+  ::view-transition-new(wj-card) { animation: wjFadeIn 0.3s ease 0.06s both; }
+  html.vt-open::view-transition-old(root)  { animation: wjRecede 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  html.vt-open::view-transition-new(root)  { animation: none; }
+  html.vt-back::view-transition-old(root)  { animation: wjFadeOut 0.2s ease both; }
+  html.vt-back::view-transition-new(root)  { animation: wjReturn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes wjFadeOut { to { opacity: 0; } }
+  @keyframes wjFadeIn  { from { opacity: 0; } }
+  @keyframes wjRecede  { to { opacity: 0; transform: scale(0.96); } }
+  @keyframes wjReturn  { from { opacity: 0; transform: scale(0.96); } }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -2077,7 +2116,7 @@
 
   document.getElementById('cellar-list').addEventListener('click', e => {
     const card = e.target.closest('.wine-card');
-    if (card) openDetail(card.dataset.id);
+    if (card) openDetail(card.dataset.id, card);
   });
 
   // ── WINE DETAIL ──────────────────────────────────────
@@ -2130,17 +2169,106 @@
     document.getElementById('d-where').textContent = w.where || '—';
   }
 
-  function openDetail(id) {
+  // ── CARD → WINE PAGE MORPH ───────────────────────────
+  // Uses the iPhone's built-in view transitions (iOS 18+). Older phones, or
+  // "Reduce Motion" turned on, get the normal slide.
+  const canMorph = () => !!document.startViewTransition &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Which piece of the card becomes which piece of the page
+  function cardParts(card) {
+    return {
+      'wj-card':  card,
+      'wj-img':   card.querySelector('.wine-thumb img:not([hidden])'),
+      'wj-name':  card.querySelector('.wine-name'),
+      'wj-meta':  card.querySelector('.wine-meta'),
+      'wj-score': card.querySelector('.wine-score'),
+    };
+  }
+  function pageParts() {
+    const photo = document.getElementById('d-photo');
+    const score = document.getElementById('d-score');
+    return {
+      'wj-card':  screens.detail,
+      'wj-img':   photo.hidden ? null : photo,
+      'wj-name':  document.getElementById('d-name'),
+      'wj-meta':  document.getElementById('d-producer'),
+      'wj-score': score.classList.contains('detail-score-big') ? document.getElementById('d-score-wrap') : null,
+    };
+  }
+  // Only pieces present on both sides take part
+  function nameParts(parts, other, on) {
+    Object.entries(parts).forEach(([name, el]) => {
+      if (el) el.style.viewTransitionName = on && other[name] ? name : '';
+    });
+  }
+
+  // Switch screens with no slide (the morph does the moving)
+  function showScreenNow(to) {
+    if (navTimer) { clearTimeout(navTimer); navTimer = null; }
+    const from = screens[current], target = screens[to];
+    [from, target].forEach(sc => { sc.style.transition = 'none'; sc.style.transform = sc.style.zIndex = ''; });
+    target.classList.add('active');
+    from.classList.remove('active', 'slide-out', 'shaded');
+    target.offsetWidth;
+    [from, target].forEach(sc => { sc.style.transition = ''; });
+    current = to;
+  }
+
+  function onScreen(el) {
+    const r = el.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight && r.width > 0;
+  }
+
+  async function openDetail(id, card) {
     const w = cellar.find(x => x.id === id);
     if (!w) return;
     fillDetail(w);
-    navigate('detail');
+    document.querySelector('#screen-detail .detail-scroll').scrollTop = 0;
+    if (!card || !canMorph() || !onScreen(card)) return navigate('detail');
+
+    const a = document.activeElement;
+    if (a && a.blur) a.blur();
+    // Let the page's image load first, so it doesn't pop in afterwards
+    const img = document.getElementById('d-photo');
+    if (!img.hidden && img.src) await Promise.race([img.decode().catch(() => {}), wait(250)]);
+
+    const from = cardParts(card), to = pageParts();
+    nameParts(from, to, true);
+    document.documentElement.classList.add('vt-open');
+    const vt = document.startViewTransition(() => {
+      nameParts(from, to, false);
+      nameParts(to, from, true);
+      showScreenNow('detail');
+    });
+    vt.finished.finally(() => {
+      nameParts(to, from, false);
+      document.documentElement.classList.remove('vt-open');
+    });
   }
 
-  document.getElementById('detail-back').addEventListener('click', () => {
+  // Back from a wine: everything flies back into its card
+  function backToCellar() {
     closeViewerNow();
-    navigate('cellar', true);
-  });
+    const list = document.getElementById(searching ? 'search-results' : 'cellar-list');
+    const card = detailId && list.querySelector(`.wine-card[data-id="${CSS.escape(detailId)}"]`);
+    if (!card || !canMorph() || !onScreen(card)) return navigate('cellar', true);
+
+    const from = pageParts(), to = cardParts(card);
+    nameParts(from, to, true);
+    document.documentElement.classList.add('vt-back');
+    const vt = document.startViewTransition(() => {
+      nameParts(from, to, false);
+      showScreenNow('cellar');
+      nameParts(to, from, true);
+    });
+    vt.finished.finally(() => {
+      nameParts(to, from, false);
+      document.documentElement.classList.remove('vt-back');
+    });
+  }
+
+  document.getElementById('detail-back').addEventListener('click', backToCellar);
 
   // ── ENLARGE THE BOTTLE IMAGE ─────────────────────────
   // Grows from its spot to fill the middle of the screen; tap or swipe down to put it back.
@@ -3298,7 +3426,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     const card = e.target.closest('.wine-card');
     if (card) {
       addRecent(searchInput.value);
-      openDetail(card.dataset.id);   // Back returns here, still searching
+      openDetail(card.dataset.id, card);   // Back returns here, still searching
     }
   });
 
