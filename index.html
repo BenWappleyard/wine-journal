@@ -1321,6 +1321,38 @@
     cursor: pointer;
   }
 
+  /* ── ENLARGED BOTTLE IMAGE ───────────────────────── */
+  .detail-photo:not([hidden]) { cursor: zoom-in; }
+  .photo-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 960;
+    touch-action: none;
+  }
+  .photo-viewer[hidden] { display: none; }
+  .photo-viewer::before {             /* the page behind fades back and blurs */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--ground) 95%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    opacity: var(--viewer-fade, 0);
+    transition: opacity 0.3s ease;
+  }
+  #photo-viewer-img {
+    position: absolute;
+    object-fit: cover;
+    border-radius: 6px;
+    will-change: left, top, width, height;
+    -webkit-user-drag: none;          /* a drag is a swipe, not "drag this image" */
+    -webkit-touch-callout: none;      /* no "Save image" pop-up on long press */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  #photo-viewer-img.is-web { object-fit: contain; border-radius: 0; mix-blend-mode: multiply; }
+  #photo-viewer-img.is-photo { box-shadow: 0 12px 40px rgba(35,40,42,0.25); }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1785,6 +1817,11 @@
   </div>
 </div>
 
+<!-- Enlarged bottle image (tap the picture on a wine's page) -->
+<div id="photo-viewer" class="photo-viewer" hidden aria-modal="true" role="dialog" aria-label="Bottle image">
+  <img id="photo-viewer-img" alt="" draggable="false">
+</div>
+
 <!-- API key sheet: asked once, stored only on this phone -->
 <div id="key-sheet" class="sheet-backdrop" hidden>
   <form id="key-form" class="sheet" autocomplete="off">
@@ -2063,8 +2100,108 @@
   }
 
   document.getElementById('detail-back').addEventListener('click', () => {
+    closeViewerNow();
     navigate('cellar', true);
   });
+
+  // ── ENLARGE THE BOTTLE IMAGE ─────────────────────────
+  // Grows from its spot to fill the middle of the screen; tap or swipe down to put it back.
+  const viewer = document.getElementById('photo-viewer');
+  const viewerImg = document.getElementById('photo-viewer-img');
+  const detailPhoto = document.getElementById('d-photo');
+  let viewerFrom = null, viewerOpen = false;
+
+  function rectOf(el) {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  }
+  function placeViewerImg(r) {
+    Object.assign(viewerImg.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  }
+  function bigRect(natW, natH) {
+    const maxW = window.innerWidth * 0.86, maxH = window.innerHeight * 0.72;
+    const scale = Math.min(maxW / natW, maxH / natH);
+    const w = natW * scale, h = natH * scale;
+    return { left: (window.innerWidth - w) / 2, top: (window.innerHeight - h) / 2, width: w, height: h };
+  }
+  function animateViewer(from, to, ms) {
+    return viewerImg.animate([
+      { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' },
+      { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px', height: to.height + 'px' },
+    ], { duration: ms, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).finished.catch(() => {});
+  }
+
+  async function openViewer() {
+    if (viewerOpen || detailPhoto.hidden || !detailPhoto.src) return;
+    const w = cellar.find(x => x.id === detailId) || {};
+    const isWeb = detailPhoto.classList.contains('is-web');
+    const src = isWeb ? detailPhoto.src : (w.photoLarge || detailPhoto.src);
+    viewerImg.className = isWeb ? 'is-web' : 'is-photo';
+    viewerImg.src = src;
+    try { await viewerImg.decode(); } catch (e) {}
+    const natW = viewerImg.naturalWidth || 3, natH = viewerImg.naturalHeight || 4;
+    viewerFrom = rectOf(detailPhoto);
+    const to = bigRect(natW, natH);
+    viewerOpen = true;
+    viewer.hidden = false;
+    placeViewerImg(viewerFrom);
+    detailPhoto.style.visibility = 'hidden';
+    requestAnimationFrame(() => viewer.style.setProperty('--viewer-fade', '1'));
+    placeViewerImg(to);
+    await animateViewer(viewerFrom, to, 380);
+  }
+
+  async function closeViewer() {
+    if (!viewerOpen) return;
+    viewerOpen = false;
+    const now = rectOf(viewerImg);
+    const back = rectOf(detailPhoto);
+    viewer.style.setProperty('--viewer-fade', '0');
+    viewerImg.style.transform = '';
+    placeViewerImg(back);
+    await animateViewer(now, back, 300);
+    viewer.hidden = true;
+    detailPhoto.style.visibility = '';
+  }
+
+  detailPhoto.addEventListener('click', openViewer);
+
+  // Tap anywhere to close; drag down to close (follows your finger)
+  let dragStart = null, dragged = 0;
+  viewer.addEventListener('pointerdown', e => {
+    dragStart = e.clientY; dragged = 0;
+    try { viewer.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  viewer.addEventListener('pointermove', e => {
+    if (dragStart == null || !viewerOpen) return;
+    dragged = Math.max(0, e.clientY - dragStart);
+    viewerImg.style.transform = `translateY(${dragged}px)`;
+    viewer.style.setProperty('--viewer-fade', String(Math.max(0.2, 1 - dragged / 400)));
+  });
+  viewer.addEventListener('pointerup', () => {
+    if (dragStart == null) return;
+    dragStart = null;
+    if (dragged > 90 || dragged < 8) {
+      closeViewer();                       // swiped down, or simply tapped
+    } else {
+      viewerImg.style.transition = 'transform 0.2s ease';
+      viewerImg.style.transform = '';
+      viewer.style.setProperty('--viewer-fade', '1');
+      setTimeout(() => { viewerImg.style.transition = ''; }, 220);
+    }
+  });
+  viewer.addEventListener('pointercancel', () => { dragStart = null; viewerImg.style.transform = ''; });
+  viewer.addEventListener('dragstart', e => e.preventDefault());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && viewerOpen) closeViewer(); });
+
+  // Leaving the wine's page closes it straight away
+  function closeViewerNow() {
+    if (!viewerOpen) return;
+    viewerOpen = false;
+    viewer.hidden = true;
+    viewer.style.setProperty('--viewer-fade', '0');
+    detailPhoto.style.visibility = '';
+  }
 
   document.getElementById('btn-edit').addEventListener('click', () => {
     const w = cellar.find(x => x.id === detailId);
@@ -2897,8 +3034,8 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   async function runIdentification(photo) {
     startWashAnimation();
-    const [thumb, small] = await Promise.all([makeThumb(photo), shrinkPhoto(photo)]);
-    const base = { thumb };
+    const [thumb, small, photoLarge] = await Promise.all([makeThumb(photo), shrinkPhoto(photo), makeThumb(photo, 1200)]);
+    const base = { thumb, photoLarge };
 
     let key = getKey();
     if (!key) {
