@@ -95,6 +95,17 @@
   .screen.slide-out {
     transform: translateX(-28%);
   }
+  /* Light shade on the screen underneath while another slides over it */
+  .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .screen.shaded::after { opacity: 0.08; }
 
   /* ── STATUS BAR ──────────────────────────────────── */
   .status-bar { display: none; }
@@ -1850,37 +1861,63 @@
 
   let current = 'cellar';
 
+  let navTimer = null;
+
   function navigate(to, back = false) {
     if (typeof resetPageShift === 'function') { const a = document.activeElement; if (a && a.blur) a.blur(); setTimeout(resetPageShift, 60); }
     const from = screens[current];
     const target = screens[to];
+    if (from === target) return;
+
+    // Finish any transition still running, so quick taps don't leave screens half-way
+    if (navTimer) {
+      clearTimeout(navTimer);
+      Object.values(screens).forEach(sc => {
+        if (sc !== from) sc.classList.remove('active');
+        sc.classList.remove('slide-out', 'shaded');
+        sc.style.transition = sc.style.transform = sc.style.zIndex = '';
+      });
+    }
 
     if (back) {
-      target.classList.remove('slide-out');
+      // The closing screen slides away to the right, over the one it reveals
+      from.style.zIndex = 2;
+      target.style.zIndex = 1;
+      target.style.transition = 'none';
       target.style.transform = 'translateX(-28%)';
-      target.classList.add('active');
+      target.classList.add('active', 'shaded');
+      target.offsetWidth;                       // apply the start position before animating
+      target.style.transition = '';
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          target.style.transition = 'transform 0.32s cubic-bezier(0.4,0,0.2,1)';
-          target.style.transform = '';
-          from.style.transform = 'translateX(100%)';
-          from.style.transition = 'transform 0.32s cubic-bezier(0.4,0,0.2,1)';
-        });
+        target.style.transform = '';
+        target.classList.remove('shaded');
+        from.style.transform = 'translateX(100%)';
       });
-      setTimeout(() => {
-        from.classList.remove('active');
-        from.style.transform = '';
-        from.style.transition = '';
-        target.style.transition = '';
-      }, 340);
     } else {
-      from.classList.add('slide-out');
+      // The new screen slides in from the right, over the one it covers
+      target.style.zIndex = 2;
+      from.style.zIndex = 1;
+      target.style.transition = 'none';
+      target.style.transform = 'translateX(100%)';
       target.classList.add('active');
-      setTimeout(() => {
-        from.classList.remove('active');
-        from.classList.remove('slide-out');
-      }, 340);
+      target.offsetWidth;
+      target.style.transition = '';
+      requestAnimationFrame(() => {
+        target.style.transform = '';
+        from.classList.add('slide-out', 'shaded');
+      });
     }
+
+    navTimer = setTimeout(() => {
+      navTimer = null;
+      // Park the old screen off to the side instantly (no sweep across the screen)
+      from.style.transition = 'none';
+      from.classList.remove('active', 'slide-out', 'shaded');
+      from.style.transform = '';
+      from.offsetWidth;
+      from.style.transition = from.style.zIndex = '';
+      target.style.zIndex = '';
+    }, 360);
 
     current = to;
   }
