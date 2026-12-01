@@ -1032,6 +1032,33 @@
   }
   .btn-delete[hidden] { display: none; }
 
+  /* Your own bottle photo in place of the placeholder drawing */
+  .match-bottle-wrap { min-height: 0; }
+  .match-photo {
+    height: 100%;
+    max-height: 340px;
+    aspect-ratio: 3 / 4;
+    max-width: calc(100% - 64px);
+    object-fit: cover;
+    border-radius: 14px;
+    box-shadow: 0 6px 24px rgba(35,40,42,0.14);
+  }
+  .match-photo[hidden], #strip-photo[hidden] { display: none; }
+  .strip-thumb {
+    width: 36px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #strip-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 5px;
+  }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1276,7 +1303,8 @@
   </div>
 
   <div class="match-bottle-wrap">
-    <svg width="160" height="300" viewBox="0 0 160 300" fill="none">
+    <img id="match-photo" class="match-photo" alt="Your photo" hidden>
+    <svg id="match-bottle-svg" width="160" height="300" viewBox="0 0 160 300" fill="none">
       <ellipse cx="80" cy="288" rx="44" ry="8" fill="rgba(35,40,42,0.08)"/>
       <rect x="56" y="118" width="48" height="162" rx="5" fill="#2C3E2D"/>
       <path d="M56 118 Q56 80 80 68 Q104 80 104 118Z" fill="#2C3E2D"/>
@@ -1333,8 +1361,9 @@
   <div class="tasting-scroll">
     <!-- Wine strip (hidden in manual flow) -->
     <div id="tasting-strip" class="wine-strip">
-      <div style="width:32px;height:46px;flex-shrink:0;">
-        <svg width="32" height="46" viewBox="0 0 32 46" fill="none">
+      <div class="strip-thumb">
+        <img id="strip-photo" alt="" hidden>
+        <svg id="strip-bottle-svg" width="32" height="46" viewBox="0 0 32 46" fill="none">
           <rect x="10" y="16" width="12" height="26" rx="2" fill="#2C3E2D"/>
           <path d="M10 16 Q10 8 16 6 Q22 8 22 16Z" fill="#2C3E2D"/>
           <rect x="13" y="4" width="6" height="6" rx="1.5" fill="#2C3E2D"/>
@@ -1794,6 +1823,7 @@
     });
     document.getElementById('tasting-strip-name').textContent = draft.name || '';
     document.getElementById('tasting-strip-meta').textContent = [draft.producer, draft.vintage].filter(Boolean).join(' · ');
+    showPhoto('strip-photo', 'strip-bottle-svg', draft.thumb);
     showMetaFields(mode !== 'scan');
 
     document.getElementById('tasting-note-field').textContent = draft.note || '';
@@ -2064,6 +2094,15 @@
     try { k ? localStorage.setItem(KEY_STORE, k) : localStorage.removeItem(KEY_STORE); } catch (e) {}
   }
 
+  // Notes and other apps "smarten" punctuation, turning hyphens into long dashes
+  // and adding quotes or spaces. Undo that so a pasted key works wherever it came from.
+  function cleanKey(raw) {
+    return (raw || '')
+      .replace(/\u2014/g, '--')                  // em dash (typed as two hyphens)
+      .replace(/[\u2010-\u2013\u2015\u2212\uFE63\uFF0D]/g, '-') // other dashes
+      .replace(/[\s\u200B-\u200D\uFEFF"'\u2018\u2019\u201C\u201D]/g, '');  // spaces, invisible chars, quotes
+  }
+
   // Shows the key sheet; resolves with the key, or null if they chose to type details instead
   function askForKey(message) {
     const sheet = document.getElementById('key-sheet');
@@ -2086,8 +2125,14 @@
       };
       const onSubmit = e => {
         e.preventDefault();
-        const k = input.value.trim();
+        const k = cleanKey(input.value);
         if (!k) { input.focus(); return; }
+        if (!k.startsWith('sk-ant-')) {
+          msg.textContent = 'That doesn’t look like an Anthropic key — it should start with sk-ant-. Try copying it again.';
+          msg.classList.add('error');
+          input.focus();
+          return;
+        }
         setKey(k);
         done(k);
       };
@@ -2193,7 +2238,23 @@
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
+  // Show the wine's own photo if there is one, otherwise the drawn bottle
+  function showPhoto(imgId, svgId, src) {
+    const img = document.getElementById(imgId);
+    const svg = document.getElementById(svgId);
+    if (src) {
+      img.src = src;
+      img.hidden = false;
+      svg.style.display = 'none';
+    } else {
+      img.hidden = true;
+      img.removeAttribute('src');
+      svg.style.display = '';
+    }
+  }
+
   function fillMatch(w) {
+    showPhoto('match-photo', 'match-bottle-svg', w.photo || w.thumb);
     document.getElementById('match-name').textContent = w.name;
     document.getElementById('match-producer').textContent =
       [w.producer, [w.region, w.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
@@ -2257,7 +2318,7 @@
       return goManual(base, 'Couldn’t read the label — add the details yourself');
     }
     draft = wine;
-    fillMatch(wine);
+    fillMatch({ ...wine, photo: small });   // sharper photo for the big view; not saved
     navigate('match');
   }
 
