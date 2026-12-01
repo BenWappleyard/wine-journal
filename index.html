@@ -1205,6 +1205,122 @@
     line-height: 1.3;
   }
 
+  /* ── ONE + BUTTON ────────────────────────────────── */
+  .btn-add {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    box-shadow: 0 2px 12px rgba(35,40,42,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s, opacity 0.1s;
+  }
+  .btn-add:active { transform: scale(0.92); opacity: 0.85; }
+  #screen-cellar.searching .btn-add { display: none; }
+
+  .camera-bottom { position: absolute; }
+  .camera-type {
+    position: absolute;
+    left: max(20px, env(safe-area-inset-left, 0px));
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 10px 14px;
+    border: none;
+    border-radius: 100px;
+    background: rgba(0, 0, 0, 0.4);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    font-family: "Inter Tight", system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  /* ── DRINKING WINDOW ──────────────────────────────── */
+  .drink-year { flex: 0 1 64px; text-align: center; }
+  .drink-dash { color: var(--ink-muted); }
+  .detail-meta-wide { grid-column: 1 / -1; }
+  .detail-meta-cell[hidden] { display: none; }
+  .detail-est {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+  .detail-est[hidden] { display: none; }
+
+  /* ── RATING STEPPER ──────────────────────────────── */
+  .rating-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+  }
+  .rating-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    border: none;
+    background: var(--ground);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform 0.08s;
+  }
+  .rating-btn:active { transform: scale(0.92); }
+  .rating-btn:disabled { opacity: 0.3; }
+  .rating-value {
+    flex: 1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .rating-num {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  .rating-num.empty {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--ink-muted);
+  }
+  .rating-denom {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    margin-left: 2px;
+  }
+  .rating-denom[hidden] { display: none; }
+  .rating-clear[hidden] { display: block; visibility: hidden; }   /* keeps its space so nothing jumps */
+  .rating-clear {
+    display: block;
+    margin: 8px auto 0;
+    padding: 6px 10px;
+    border: none;
+    background: none;
+    font-family: "Inter Tight", system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1320,25 +1436,11 @@
         <path d="M3 3l10 10M13 3L3 13" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
     </button>
-    <div class="add-pill">
-      <span class="add-pill-label">Add a wine</span>
-      <div class="add-pill-btns">
-        <button id="btn-camera" class="add-pill-btn" aria-label="Scan label">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <rect x="1" y="4" width="16" height="11" rx="2" stroke="white" stroke-width="1.4"/>
-            <circle cx="9" cy="9.5" r="2.6" stroke="white" stroke-width="1.4"/>
-            <circle cx="9" cy="9.5" r="1" fill="white"/>
-            <path d="M6.5 4V3.2A1.2 1.2 0 0 1 7.7 2h2.6A1.2 1.2 0 0 1 11.5 3.2V4" stroke="white" stroke-width="1.4" stroke-linecap="round"/>
-            <circle cx="14" cy="6.5" r=".9" fill="white"/>
-          </svg>
-        </button>
-        <button id="btn-manual" class="add-pill-btn" aria-label="Add manually">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M8 2v12M2 8h12" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </button>
-      </div>
-    </div>
+    <button id="btn-camera" class="btn-add" aria-label="Add a wine">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M10 3v14M3 10h14" stroke="white" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
     <form id="search-form" class="search-pill" role="search" autocomplete="off">
       <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink-muted)" stroke-width="1.6"/>
@@ -1379,6 +1481,7 @@
 
   <!-- Bottom controls -->
   <div class="camera-bottom">
+    <button id="btn-manual" class="camera-type" type="button">Type it instead</button>
     <button id="btn-shutter" class="shutter">
       <div class="shutter-inner"></div>
     </button>
@@ -1529,8 +1632,12 @@
         <input class="meta-field-input" id="meta-producer" type="text" placeholder="e.g. Domaine Dauvissat" autocomplete="off" autocorrect="off" spellcheck="false">
       </div>
       <div class="meta-field-row">
+        <span class="meta-field-lbl">Appellation</span>
+        <input class="meta-field-input" id="meta-appellation" type="text" placeholder="e.g. Chablis Grand Cru" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="meta-field-row">
         <span class="meta-field-lbl">Region</span>
-        <input class="meta-field-input" id="meta-region" type="text" placeholder="e.g. Burgundy, France" autocomplete="off" autocorrect="off" spellcheck="false">
+        <input class="meta-field-input" id="meta-region" type="text" placeholder="e.g. Burgundy" autocomplete="off" autocorrect="off" spellcheck="false">
       </div>
       <div class="meta-field-row">
         <span class="meta-field-lbl">Vintage</span>
@@ -1539,6 +1646,12 @@
       <div class="meta-field-row">
         <span class="meta-field-lbl">Type</span>
         <input class="meta-field-input" id="meta-type" type="text" placeholder="Red · White · Sparkling · Rosé · Orange" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="meta-field-row">
+        <span class="meta-field-lbl">Drink</span>
+        <input class="meta-field-input drink-year" id="meta-drink-from" type="text" placeholder="From" inputmode="numeric" maxlength="4" autocomplete="off">
+        <span class="drink-dash">–</span>
+        <input class="meta-field-input drink-year" id="meta-drink-to" type="text" placeholder="To" inputmode="numeric" maxlength="4" autocomplete="off">
       </div>
     </div>
 
@@ -1570,10 +1683,19 @@
     </div>
 
     <!-- Score -->
-    <div class="field-label">Score <span>optional</span></div>
-    <div class="field-row">
-      <input id="score-input" class="field-row-input" type="number" inputmode="numeric" min="0" max="100" placeholder="Add a score out of 100" aria-label="Score out of 100">
+    <div class="field-label">Rating <span>optional</span></div>
+    <div class="rating-stepper">
+      <button id="rating-minus" class="rating-btn" type="button" aria-label="Lower rating">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="rating-value" aria-live="polite">
+        <span id="rating-val" class="rating-num">Not rated</span><span id="rating-denom" class="rating-denom" hidden>/10</span>
+      </div>
+      <button id="rating-plus" class="rating-btn" type="button" aria-label="Raise rating">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 4v10M4 9h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
     </div>
+    <button id="rating-clear" class="rating-clear" type="button" hidden>Remove rating</button>
 
     <button id="btn-delete" class="btn-delete" type="button" hidden>Delete wine</button>
   </div>
@@ -1630,7 +1752,7 @@
         <div id="d-name" class="detail-name">—</div>
         <div id="d-producer" class="detail-producer">—</div>
         <div id="d-score-wrap">
-          <span id="d-score" class="detail-score-big">—</span><span id="d-score-denom" class="detail-score-denom" style="display:none;">/100</span>
+          <span id="d-score" class="detail-score-big">—</span><span id="d-score-denom" class="detail-score-denom" style="display:none;">/10</span>
         </div>
       </div>
     </div>
@@ -1654,6 +1776,10 @@
       <div class="detail-meta-cell">
         <div class="detail-meta-cell-label">Where</div>
         <div id="d-where" class="detail-meta-cell-val">—</div>
+      </div>
+      <div id="d-drink-cell" class="detail-meta-cell detail-meta-wide" hidden>
+        <div class="detail-meta-cell-label">Drinking window</div>
+        <div class="detail-meta-cell-val"><span id="d-drink"></span><span id="d-drink-est" class="detail-est" hidden>Estimate</span></div>
       </div>
     </div>
   </div>
@@ -1761,11 +1887,23 @@
     cellar.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
   }
 
+  // Ratings are out of 10 in half points: 0.5, 1, 1.5 … 10
+  const toHalf = x => Math.max(0.5, Math.min(10, Math.round(x * 2) / 2));
+  const formatRating = r => (Number.isInteger(r) ? String(r) : r.toFixed(1));
+
   async function loadCellar() {
     try { cellar = (await dbAll()) || []; } catch (e) { cellar = []; }
+    // Wines saved with the old score out of 100: convert to the nearest half point out of 10
+    for (const w of cellar) {
+      if (w.rating == null && typeof w.score === 'number') {
+        w.rating = toHalf(w.score / 10);
+        delete w.score;
+        try { await dbPut(w); } catch (e) {}
+      }
+    }
     sortCellar();
     renderCellar();
-    setTimeout(backfillImages, 1500);
+    setTimeout(backfillAll, 1500);
     // Ask the phone not to clear this data when space runs low
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
@@ -1802,8 +1940,14 @@
     return n;
   }
 
+  function placeLine(w) {
+    const a = (w.appellation || '').trim(), r = (w.region || '').trim();
+    if (a && r && !a.toLowerCase().includes(r.toLowerCase())) return `${a}, ${r}`;
+    return a || r;
+  }
+
   function metaLine(w) {
-    return [w.producer, w.region, w.vintage].filter(Boolean).join(' · ');
+    return [w.producer, placeLine(w), w.vintage].filter(Boolean).join(' · ');
   }
 
   function renderCellar() {
@@ -1848,8 +1992,8 @@
     const info = el('div', 'wine-info');
     info.append(el('div', 'wine-name', w.name), el('div', 'wine-meta', metaLine(w)));
 
-    const score = w.score != null
-      ? el('span', 'wine-score', w.score)
+    const score = w.rating != null
+      ? el('span', 'wine-score', formatRating(w.rating))
       : el('span', 'wine-score-empty', '—');
 
     card.append(thumb, info, score);
@@ -1868,12 +2012,22 @@
     detailId = w.id;
     document.getElementById('d-name').textContent = w.name;
     document.getElementById('d-producer').textContent =
-      [w.producer, w.region].filter(Boolean).join(' · ');
+      [w.producer, placeLine(w)].filter(Boolean).join(' · ');
+
+    const drinkCell = document.getElementById('d-drink-cell');
+    if (w.drinkFrom || w.drinkTo) {
+      document.getElementById('d-drink').textContent =
+        w.drinkFrom && w.drinkTo ? `${w.drinkFrom}–${w.drinkTo}` : (w.drinkFrom ? `From ${w.drinkFrom}` : `Until ${w.drinkTo}`);
+      document.getElementById('d-drink-est').hidden = !w.drinkEstimated;
+      drinkCell.hidden = false;
+    } else {
+      drinkCell.hidden = true;
+    }
 
     const scoreEl = document.getElementById('d-score');
     const denomEl = document.getElementById('d-score-denom');
-    if (w.score != null) {
-      scoreEl.textContent = w.score;
+    if (w.rating != null) {
+      scoreEl.textContent = formatRating(w.rating);
       scoreEl.className = 'detail-score-big';
       denomEl.style.display = '';
     } else {
@@ -1924,9 +2078,47 @@
   let draft = {};            // the wine being added or edited
   let tastingMode = 'manual';
 
-  const META = { name: 'meta-wine', producer: 'meta-producer', region: 'meta-region', vintage: 'meta-vintage', type: 'meta-type' };
+  const META = { name: 'meta-wine', producer: 'meta-producer', appellation: 'meta-appellation', region: 'meta-region',
+                 vintage: 'meta-vintage', type: 'meta-type', drinkFrom: 'meta-drink-from', drinkTo: 'meta-drink-to' };
   const dateInput  = document.getElementById('date-input');
-  const scoreInput = document.getElementById('score-input');
+  // Rating stepper: − 7.5 +   (hold a button to move quickly)
+  let ratingValue = null;
+  const ratingVal   = document.getElementById('rating-val');
+  const ratingDenom = document.getElementById('rating-denom');
+  const ratingMinus = document.getElementById('rating-minus');
+  const ratingPlus  = document.getElementById('rating-plus');
+  const ratingClear = document.getElementById('rating-clear');
+
+  function setRating(v) {
+    ratingValue = v == null ? null : toHalf(v);
+    const empty = ratingValue == null;
+    ratingVal.textContent = empty ? 'Not rated' : formatRating(ratingValue);
+    ratingVal.classList.toggle('empty', empty);
+    ratingDenom.hidden = empty;
+    ratingClear.hidden = empty;
+    ratingMinus.disabled = !empty && ratingValue <= 0.5;
+    ratingPlus.disabled = !empty && ratingValue >= 10;
+  }
+  // First tap starts in the middle; after that each tap moves half a point
+  const stepRating = dir => setRating(ratingValue == null ? 5 : ratingValue + dir * 0.5);
+
+  function holdToRepeat(btn, dir) {
+    let delay, repeat;
+    const stop = () => { clearTimeout(delay); clearInterval(repeat); };
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}   // stay pressed even if the page shifts
+      stop();
+      stepRating(dir);
+      delay = setTimeout(() => { repeat = setInterval(() => stepRating(dir), 110); }, 420);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, stop));
+    // Keyboard / accessibility clicks (no pointer)
+    btn.addEventListener('click', e => { if (e.detail === 0) stepRating(dir); });
+  }
+  holdToRepeat(ratingMinus, -1);
+  holdToRepeat(ratingPlus, 1);
+  ratingClear.addEventListener('click', () => setRating(null));
   const deleteBtn  = document.getElementById('btn-delete');
   const saveBtn    = document.getElementById('btn-save');
 
@@ -1964,7 +2156,7 @@
     document.getElementById('tasting-note-field').textContent = draft.note || '';
     setDate(draft.date || todayISO());
     setWhere(draft.where);
-    scoreInput.value = draft.score != null ? draft.score : '';
+    setRating(draft.rating != null ? draft.rating : null);
 
     deleteBtn.hidden = mode !== 'edit';
     deleteBtn.textContent = 'Delete wine';
@@ -1976,14 +2168,6 @@
   }
 
   document.getElementById('tasting-change').addEventListener('click', () => showMetaFields(true));
-
-  function readScore() {
-    const raw = scoreInput.value.trim();
-    if (raw === '') return null;
-    const n = Math.round(Number(raw));
-    if (!Number.isFinite(n)) return null;
-    return Math.max(0, Math.min(100, n));
-  }
 
   async function saveTasting() {
     const fields = {};
@@ -2004,8 +2188,14 @@
       note: document.getElementById('tasting-note-field').innerText.trim(),
       date: dateInput.value || todayISO(),
       where: active ? active.dataset.val : 'Home',
-      score: readScore(),
+      rating: ratingValue,
     };
+    delete rec.score;
+    // Drinking window: keep only 4-digit years; once you change it, it's no longer an estimate
+    const yr = v => (/^\d{4}$/.test(v) ? v : '');
+    rec.drinkFrom = yr(rec.drinkFrom);
+    rec.drinkTo = yr(rec.drinkTo);
+    if (rec.drinkFrom !== (draft.drinkFrom || '') || rec.drinkTo !== (draft.drinkTo || '')) rec.drinkEstimated = false;
     if (!rec.id) {
       rec.id = newId();
       rec.createdAt = Date.now();
@@ -2014,6 +2204,7 @@
     if (imageQuery(rec) !== imageQuery(draft)) {
       rec.imageUrl = rec.imagePage = rec.imageSite = '';
       rec.imageChecked = false;
+      rec.detailsChecked = false;
     }
 
     try {
@@ -2025,6 +2216,7 @@
     cellar = cellar.filter(w => w.id !== rec.id).concat(rec);
     sortCellar();
     renderCellar();
+    if (!rec.detailsChecked) fillDetailsFor(rec);
     if (!rec.imageUrl && !rec.imageChecked) searchImageFor(rec);
 
     if (tastingMode === 'edit') {
@@ -2297,6 +2489,9 @@
         vintage:  { type: 'string', description: 'Four-digit year, or "NV" for non-vintage. Empty if not visible.' },
         type:     { type: 'string', enum: WINE_TYPES },
         grape:    { type: 'string', description: 'Main grape or blend, if shown or well known for this wine' },
+        appellation: { type: 'string', description: 'Official appellation / AOC / DOC / AVA as on the label or known for this wine, e.g. "Saumur", "Chablis Grand Cru", "Côte-Rôtie". Empty if none.' },
+        drink_from: { type: 'integer', description: 'Estimated first year this wine (this vintage) is drinking well. Omit if unsure.' },
+        drink_to:   { type: 'integer', description: 'Estimated last year this wine (this vintage) is at its best. Omit if unsure.' },
         confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
       },
       required: ['identified'],
@@ -2325,7 +2520,7 @@
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
-            { type: 'text', text: 'This is a photo of a wine bottle taken for a personal wine journal. Read the label and identify the wine. Only fill in details you can read on the label or are confident about for this specific wine; leave the rest empty. If there is no readable wine label, set identified to false.' },
+            { type: 'text', text: 'This is a photo of a wine bottle taken for a personal wine journal. Read the label and identify the wine. Only fill in details you can read on the label or are confident about for this specific wine; leave the rest empty. Also estimate the drinking window (the years this wine should be at its best) from what you know of the wine, producer and vintage; this year is ' + new Date().getFullYear() + '. If there is no readable wine label, set identified to false.' },
           ],
         }],
       }),
@@ -2559,13 +2754,112 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     for (const w of todo) await searchImageFor(w);
   }
 
+  // ── APPELLATION + DRINKING WINDOW for wines that don't have them ──
+  // (wines typed in by hand, and wines saved before these existed)
+  const DETAILS_TOOL = {
+    name: 'record_details',
+    description: 'Record reference details for a wine.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        appellation: { type: 'string', description: 'Official appellation / AOC / DOC / AVA, e.g. "Saumur", "Chablis Grand Cru", "Côte-Rôtie". Empty if unknown.' },
+        drink_from:  { type: 'integer', description: 'First year the wine is likely to be drinking well. Omit if unknown.' },
+        drink_to:    { type: 'integer', description: 'Last year the wine is likely to be at its best. Omit if unknown.' },
+      },
+    },
+  };
+
+  async function askClaudeForDetails(key, model, w) {
+    const wine = [w.name, w.producer && `by ${w.producer}`, w.region, w.country, w.vintage && `vintage ${w.vintage}`,
+                  w.type, w.grape].filter(Boolean).join(', ');
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 300,
+        tools: [DETAILS_TOOL],
+        tool_choice: { type: 'tool', name: 'record_details' },
+        messages: [{ role: 'user', content: `For this wine: ${wine}.\nGive its appellation, and estimate its drinking window (the years it should be at its best) from what you know of this wine, producer and vintage. This year is ${new Date().getFullYear()}. Leave out anything you're unsure of.` }],
+      }),
+    });
+    if (!res.ok) {
+      let msg = '';
+      try { msg = (await res.json()).error.message; } catch (e) {}
+      throw new ApiError(res.status, msg);
+    }
+    const data = await res.json();
+    const use = (data.content || []).find(b => b.type === 'tool_use');
+    return use ? use.input : {};
+  }
+
+  const detailJobs = new Map();
+
+  async function fillDetailsFor(w) {
+    if (!w || !w.id || !w.name || !getKey()) return;
+    const query = imageQuery(w);
+    if (detailJobs.get(w.id) === query) return;
+    detailJobs.set(w.id, query);
+    try {
+      let r = {}, lastErr;
+      for (const model of MODELS) {
+        try { r = await askClaudeForDetails(getKey(), model, w); lastErr = null; break; }
+        catch (e) { lastErr = e; if (e.status !== 404) break; }
+      }
+      if (lastErr) return;   // try again next launch
+      const found = cleanDetails(r);
+      // Only fill gaps: never overwrite something you typed
+      const apply = target => {
+        if (!target || target.id !== w.id || imageQuery(target) !== query) return false;
+        if (!target.appellation && found.appellation) target.appellation = found.appellation;
+        if (!target.drinkFrom && !target.drinkTo && (found.drinkFrom || found.drinkTo)) {
+          target.drinkFrom = found.drinkFrom;
+          target.drinkTo = found.drinkTo;
+          target.drinkEstimated = true;
+        }
+        target.detailsChecked = true;
+        return true;
+      };
+      apply(draft);
+      const rec = cellar.find(x => x.id === w.id);
+      if (apply(rec)) {
+        try { await dbPut(rec); } catch (e) {}
+        renderCellar();
+        if (detailId === w.id) fillDetail(rec);
+      }
+    } finally {
+      if (detailJobs.get(w.id) === query) detailJobs.delete(w.id);
+    }
+  }
+
+  function cleanDetails(r) {
+    const year = v => {
+      const n = parseInt(v, 10);
+      return n >= 1900 && n <= 2200 ? String(n) : '';
+    };
+    let from = year(r.drink_from), to = year(r.drink_to);
+    if (from && to && +to < +from) [from, to] = [to, from];
+    return { appellation: typeof r.appellation === 'string' ? r.appellation.trim() : '', drinkFrom: from, drinkTo: to };
+  }
+
+  // Background catch-up on launch: details first (cheap), then bottle shots
+  async function backfillAll() {
+    for (const w of cellar.filter(w => !w.detailsChecked).slice(0, 15)) await fillDetailsFor(w);
+    await backfillImages();
+  }
+
   let matchPhoto = null;   // sharper copy of your photo for the big match view (not saved)
 
   function fillMatch(w) {
     setWineImage(document.getElementById('match-photo'), w, { photo: matchPhoto });
     document.getElementById('match-name').textContent = w.name;
     document.getElementById('match-producer').textContent =
-      [w.producer, [w.region, w.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+      [w.producer, [placeLine(w), w.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
     const tags = document.getElementById('match-tags');
     tags.innerHTML = '';
     [w.vintage, w.type, w.grape].filter(Boolean).forEach(t => tags.append(el('span', 'tag', t)));
@@ -2579,6 +2873,11 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
       name: s(r.name), producer: s(r.producer), region: s(r.region), country: s(r.country),
       vintage: s(r.vintage), type: WINE_TYPES.includes(r.type) ? r.type : '', grape: s(r.grape),
       confidence: r.confidence,
+      ...(() => {
+        const d = cleanDetails(r);
+        return { appellation: s(r.appellation), drinkFrom: d.drinkFrom, drinkTo: d.drinkTo,
+                 drinkEstimated: !!(d.drinkFrom || d.drinkTo), detailsChecked: true };
+      })(),
     };
   }
 
@@ -2645,7 +2944,9 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     openTasting('manual', wine);
   });
 
+  // "Type it instead" on the camera screen: no photo
   document.getElementById('btn-manual').addEventListener('click', () => {
+    stopCamera();
     openTasting('manual');
   });
 
@@ -2667,7 +2968,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   const fold = v => (v == null ? '' : String(v)).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   // Every word must match somewhere; name and producer count most
-  const SEARCH_FIELDS = [['name', 6], ['producer', 5], ['region', 3], ['country', 3], ['grape', 3],
+  const SEARCH_FIELDS = [['name', 6], ['producer', 5], ['appellation', 3], ['region', 3], ['country', 3], ['grape', 3],
                          ['type', 3], ['vintage', 3], ['where', 1], ['note', 1]];
   function scoreWine(w, words) {
     let total = 0;
