@@ -1075,6 +1075,128 @@
   }
   .match-photo.is-web { aspect-ratio: 3 / 4; }
 
+  /* ── SEARCH ──────────────────────────────────────── */
+  #screen-cellar .cellar-header,
+  #screen-cellar #cellar-list {
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  #screen-cellar.searching .cellar-header,
+  #screen-cellar.searching #cellar-list {
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+  }
+  .search-view {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(var(--safe-top) + 24px) 16px 110px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+    scrollbar-width: none;
+  }
+  #screen-cellar.searching .search-view {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease 0.08s, visibility 0s;
+  }
+  .search-results .group-label:first-child { padding-top: 0; }
+  .search-results .wine-card { margin-bottom: 12px; }
+
+  .float-controls { transition: bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .search-pill { display: none; }
+  #screen-cellar.searching .add-pill { display: none; }
+  #screen-cellar.searching .search-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+    height: 50px;
+    padding: 0 18px;
+    background: var(--surface);
+    border-radius: 100px;
+    box-shadow: 0 2px 12px rgba(35,40,42,0.2);
+    transform-origin: left center;
+    animation: searchPillIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes searchPillIn {
+    from { opacity: 0; transform: translateX(-24px) scaleX(0.6); }
+    to   { opacity: 1; transform: none; }
+  }
+  #search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: none;
+    font-family: "Inter Tight", system-ui, sans-serif;
+    font-size: 16px;            /* 16px stops iPhone zooming in on focus */
+    color: var(--ink);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  #search-input::placeholder { color: var(--ink-muted); opacity: 0.7; }
+  #search-input::-webkit-search-cancel-button,
+  #search-input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+
+  .btn-search .icon-close { display: none; }
+  #screen-cellar.searching .btn-search .icon-search { display: none; }
+  #screen-cellar.searching .btn-search .icon-close {
+    display: block;
+    animation: iconSpinIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes iconSpinIn {
+    from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .search-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .search-chip {
+    padding: 9px 16px;
+    border-radius: 100px;
+    border: 1px solid var(--hairline);
+    background: var(--surface);
+    font-family: "Inter Tight", system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .search-recent {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 13px 2px;
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    background: none;
+    font-family: "Inter Tight", system-ui, sans-serif;
+    font-size: 15px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .search-empty {
+    padding: 48px 8px 0;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--ink-muted);
+    text-wrap: balance;
+  }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1174,12 +1296,20 @@
 
   <div id="cellar-list" class="list-scroll"></div>
 
+  <!-- Search mode: replaces the cellar content -->
+  <div id="search-view" class="search-view">
+    <div id="search-results" class="search-results"></div>
+  </div>
+
   <!-- Floating controls -->
   <div class="float-controls">
-    <button class="btn-search" aria-label="Search">
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+    <button id="btn-search" class="btn-search" aria-label="Search">
+      <svg class="icon-search" width="20" height="20" viewBox="0 0 20 20" fill="none">
         <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink)" stroke-width="1.5"/>
         <path d="M13 13l4 4" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <svg class="icon-close" width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M3 3l10 10M13 3L3 13" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
     </button>
     <div class="add-pill">
@@ -1201,6 +1331,14 @@
         </button>
       </div>
     </div>
+    <form id="search-form" class="search-pill" role="search" autocomplete="off">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink-muted)" stroke-width="1.6"/>
+        <path d="M13 13l4 4" stroke="var(--ink-muted)" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <input id="search-input" type="search" enterkeyhint="search" placeholder="Search your cellar"
+             autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search your cellar">
+    </form>
   </div>
 </div>
 
@@ -1603,6 +1741,7 @@
   const DB_NAME = 'wine-journal';
   const STORE = 'wines';
   let cellar = [];          // every saved wine, newest first
+  let searching = false;    // cellar screen is in search mode
   let dbPromise = null;
 
   function openDB() {
@@ -1696,6 +1835,7 @@
         el('div', 'cellar-empty-text', 'Scan a label with the camera, or tap + to add a wine yourself.')
       );
       list.append(empty);
+      if (searching) runSearch();
       return;
     }
 
@@ -1706,25 +1846,30 @@
         list.append(el('div', 'group-label', group));
         lastGroup = group;
       }
-      const card = el('div', 'wine-card');
-      card.dataset.id = w.id;
-
-      const thumb = el('div', 'wine-thumb');
-      const img = el('img');
-      img.alt = '';
-      setWineImage(img, w);
-      thumb.append(img);
-
-      const info = el('div', 'wine-info');
-      info.append(el('div', 'wine-name', w.name), el('div', 'wine-meta', metaLine(w)));
-
-      const score = w.score != null
-        ? el('span', 'wine-score', w.score)
-        : el('span', 'wine-score-empty', '—');
-
-      card.append(thumb, info, score);
-      list.append(card);
+      list.append(buildCard(w));
     });
+    if (searching) runSearch();   // keep results up to date after edits
+  }
+
+  function buildCard(w) {
+    const card = el('div', 'wine-card');
+    card.dataset.id = w.id;
+
+    const thumb = el('div', 'wine-thumb');
+    const img = el('img');
+    img.alt = '';
+    setWineImage(img, w);
+    thumb.append(img);
+
+    const info = el('div', 'wine-info');
+    info.append(el('div', 'wine-name', w.name), el('div', 'wine-meta', metaLine(w)));
+
+    const score = w.score != null
+      ? el('span', 'wine-score', w.score)
+      : el('span', 'wine-score-empty', '—');
+
+    card.append(thumb, info, score);
+    return card;
   }
 
   document.getElementById('cellar-list').addEventListener('click', e => {
@@ -2518,6 +2663,179 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   document.getElementById('btn-manual').addEventListener('click', () => {
     openTasting('manual');
+  });
+
+  // ── SEARCH ───────────────────────────────────────────
+  // Search button turns into an X; the cellar clears; the search field takes the
+  // place of "Add a wine" and rides just above the keyboard.
+  // Hiding the keyboard (scroll, tap blank space, Search key) keeps you in search.
+  // The X is the only way out.
+  const cellarScreen  = screens.cellar;
+  const searchBtn     = document.getElementById('btn-search');
+  const searchForm    = document.getElementById('search-form');
+  const searchInput   = document.getElementById('search-input');
+  const searchView    = document.getElementById('search-view');
+  const searchResults = document.getElementById('search-results');
+  const floatControls = cellarScreen.querySelector('.float-controls');
+  const RECENT_KEY = 'wj-recent-searches';
+
+  // Lower-case and drop accents, so "cremant" finds "Crémant"
+  const fold = v => (v == null ? '' : String(v)).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  // Every word must match somewhere; name and producer count most
+  const SEARCH_FIELDS = [['name', 6], ['producer', 5], ['region', 3], ['country', 3], ['grape', 3],
+                         ['type', 3], ['vintage', 3], ['where', 1], ['note', 1]];
+  function scoreWine(w, words) {
+    let total = 0;
+    for (const word of words) {
+      let best = 0;
+      for (const [field, weight] of SEARCH_FIELDS) {
+        const text = fold(w[field]);
+        const i = text.indexOf(word);
+        if (i === -1) continue;
+        const wordStart = i === 0 || /[^a-z0-9]/.test(text[i - 1]);
+        best = Math.max(best, weight * (wordStart ? 2 : 1));
+      }
+      if (!best) return 0;
+      total += best;
+    }
+    return total;
+  }
+
+  function getRecent() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; }
+  }
+  function addRecent(q) {
+    q = (q || '').trim();
+    if (!q) return;
+    const list = [q, ...getRecent().filter(r => fold(r) !== fold(q))].slice(0, 6);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function renderSearchStart() {
+    if (!cellar.length) {
+      searchResults.append(el('div', 'search-empty', 'Nothing to search yet. Wines you add will show up here.'));
+      return;
+    }
+    const types = WINE_TYPES.filter(t => cellar.some(w => w.type === t));
+    if (types.length) {
+      searchResults.append(el('div', 'group-label', 'Quick filters'));
+      const chips = el('div', 'search-chips');
+      types.forEach(t => {
+        const chip = el('button', 'search-chip', t);
+        chip.type = 'button';
+        chip.dataset.q = t;
+        chips.append(chip);
+      });
+      searchResults.append(chips);
+    }
+    const recent = getRecent();
+    if (recent.length) {
+      searchResults.append(el('div', 'group-label', 'Recent'));
+      recent.forEach(r => {
+        const row = el('button', 'search-recent', r);
+        row.type = 'button';
+        row.dataset.q = r;
+        searchResults.append(row);
+      });
+    }
+  }
+
+  function runSearch() {
+    searchResults.innerHTML = '';
+    const q = searchInput.value.trim();
+    if (!q) return renderSearchStart();
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    const hits = cellar
+      .map(w => [w, scoreWine(w, words)])
+      .filter(([, sc]) => sc > 0)
+      .sort((a, b) => b[1] - a[1] || (b[0].date || '').localeCompare(a[0].date || ''));
+    if (!hits.length) {
+      searchResults.append(el('div', 'search-empty', `No wines match “${q}”`));
+      return;
+    }
+    searchResults.append(el('div', 'group-label', hits.length === 1 ? '1 wine' : `${hits.length} wines`));
+    hits.forEach(([w]) => searchResults.append(buildCard(w)));
+  }
+
+  // Keep the search bar just above the iPhone keyboard
+  function placeControls() {
+    const vv = window.visualViewport;
+    const keyboardOpen = searching && vv && (window.innerHeight - vv.height) > 120;
+    if (!keyboardOpen) {
+      floatControls.style.bottom = '';
+      searchView.style.paddingBottom = '';
+      return;
+    }
+    const screenBottom = cellarScreen.getBoundingClientRect().bottom;
+    const keyboardTop = vv.offsetTop + vv.height;
+    const lift = Math.max(12, screenBottom - keyboardTop + 8);
+    floatControls.style.bottom = lift + 'px';
+    searchView.style.paddingBottom = (lift + 80) + 'px';
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', placeControls);
+    window.visualViewport.addEventListener('scroll', placeControls);
+  }
+
+  function hideKeyboard() {
+    if (document.activeElement === searchInput) searchInput.blur();
+  }
+
+  function enterSearch() {
+    searching = true;
+    searchInput.value = '';
+    runSearch();
+    searchView.scrollTop = 0;
+    cellarScreen.classList.add('searching');
+    searchBtn.setAttribute('aria-label', 'Close search');
+    // Focus straight away (inside the tap) so the iPhone keyboard opens
+    searchInput.focus({ preventScroll: true });
+    setTimeout(placeControls, 350);
+  }
+
+  function exitSearch() {
+    searching = false;
+    hideKeyboard();
+    cellarScreen.classList.remove('searching');
+    searchBtn.setAttribute('aria-label', 'Search');
+    floatControls.style.bottom = '';
+    searchView.style.paddingBottom = '';
+  }
+
+  searchBtn.addEventListener('click', () => (searching ? exitSearch() : enterSearch()));
+  searchInput.addEventListener('input', runSearch);
+  searchInput.addEventListener('focus', () => setTimeout(placeControls, 350));
+  searchInput.addEventListener('blur', () => setTimeout(placeControls, 100));
+
+  // Search key on the keyboard: hide the keyboard, stay on the results
+  searchForm.addEventListener('submit', e => {
+    e.preventDefault();
+    addRecent(searchInput.value);
+    hideKeyboard();
+  });
+
+  // Touching the results area (to scroll, or on blank space) hides the keyboard
+  searchView.addEventListener('pointerdown', hideKeyboard);
+  searchView.addEventListener('scroll', hideKeyboard, { passive: true });
+
+  searchResults.addEventListener('click', e => {
+    const pick = e.target.closest('[data-q]');
+    if (pick) {
+      searchInput.value = pick.dataset.q;
+      runSearch();
+      searchView.scrollTop = 0;
+      return;
+    }
+    const card = e.target.closest('.wine-card');
+    if (card) {
+      addRecent(searchInput.value);
+      openDetail(card.dataset.id);   // Back returns here, still searching
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && searching && current === 'cellar') exitSearch();
   });
 
   loadCellar();
