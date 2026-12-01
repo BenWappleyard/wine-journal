@@ -1059,6 +1059,22 @@
     border-radius: 5px;
   }
 
+  /* No drawn bottles: web shot, your photo, or nothing */
+  #match-bottle-svg, #strip-bottle-svg, #d-bottle-svg { display: none !important; }
+  .wine-thumb img[hidden], .detail-photo[hidden] { display: none; }
+  .wine-thumb:has(img[hidden]) { background: transparent; }   /* nothing at all, but rows stay aligned */
+  /* Web bottle shots: whole bottle, white background melts into the page */
+  .match-photo.is-web,
+  .detail-photo.is-web,
+  .wine-thumb img.is-web,
+  #strip-photo.is-web {
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .match-photo.is-web { aspect-ratio: 3 / 4; }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1614,6 +1630,10 @@
   const dbPut    = rec => dbRequest('readwrite', s => s.put(rec));
   const dbDelete = id  => dbRequest('readwrite', s => s.delete(id));
 
+  function newId() {
+    return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+  }
+
   function sortCellar() {
     cellar.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
   }
@@ -1622,6 +1642,7 @@
     try { cellar = (await dbAll()) || []; } catch (e) { cellar = []; }
     sortCellar();
     renderCellar();
+    setTimeout(backfillImages, 1500);
     // Ask the phone not to clear this data when space runs low
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
@@ -1650,7 +1671,6 @@
   }
 
   // ── CELLAR LIST ──────────────────────────────────────
-  const BOTTLE_ICON = '<svg width="14" height="26" viewBox="0 0 14 26" fill="none"><rect x="5" y="0" width="4" height="7" rx="1" fill="var(--ink-muted)" opacity=".35"/><path d="M2 9C2 8 3.3 7 7 7s5 1 5 2v11c0 2-1.6 6-5 6s-5-4-5-6V9z" fill="var(--ink-muted)" opacity=".25"/></svg>';
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -1690,14 +1710,10 @@
       card.dataset.id = w.id;
 
       const thumb = el('div', 'wine-thumb');
-      if (w.thumb) {
-        const img = el('img');
-        img.src = w.thumb;
-        img.alt = '';
-        thumb.append(img);
-      } else {
-        thumb.innerHTML = BOTTLE_ICON;
-      }
+      const img = el('img');
+      img.alt = '';
+      setWineImage(img, w);
+      thumb.append(img);
 
       const info = el('div', 'wine-info');
       info.append(el('div', 'wine-name', w.name), el('div', 'wine-meta', metaLine(w)));
@@ -1737,17 +1753,7 @@
       denomEl.style.display = 'none';
     }
 
-    const photo = document.getElementById('d-photo');
-    const bottle = document.getElementById('d-bottle-svg');
-    if (w.thumb) {
-      photo.src = w.thumb;
-      photo.hidden = false;
-      bottle.style.display = 'none';
-    } else {
-      photo.hidden = true;
-      photo.removeAttribute('src');
-      bottle.style.display = '';
-    }
+    setWineImage(document.getElementById('d-photo'), w);
 
     const tagsEl = document.getElementById('d-tags');
     tagsEl.innerHTML = '';
@@ -1823,7 +1829,7 @@
     });
     document.getElementById('tasting-strip-name').textContent = draft.name || '';
     document.getElementById('tasting-strip-meta').textContent = [draft.producer, draft.vintage].filter(Boolean).join(' · ');
-    showPhoto('strip-photo', 'strip-bottle-svg', draft.thumb);
+    setWineImage(document.getElementById('strip-photo'), draft);
     showMetaFields(mode !== 'scan');
 
     document.getElementById('tasting-note-field').textContent = draft.note || '';
@@ -1872,8 +1878,13 @@
       score: readScore(),
     };
     if (!rec.id) {
-      rec.id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+      rec.id = newId();
       rec.createdAt = Date.now();
+    }
+    // Different wine than the one the bottle shot was found for: search again
+    if (imageQuery(rec) !== imageQuery(draft)) {
+      rec.imageUrl = rec.imagePage = rec.imageSite = '';
+      rec.imageChecked = false;
     }
 
     try {
@@ -1885,6 +1896,7 @@
     cellar = cellar.filter(w => w.id !== rec.id).concat(rec);
     sortCellar();
     renderCellar();
+    if (!rec.imageUrl && !rec.imageChecked) searchImageFor(rec);
 
     if (tastingMode === 'edit') {
       fillDetail(rec);
@@ -2238,23 +2250,190 @@
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  // Show the wine's own photo if there is one, otherwise the drawn bottle
-  function showPhoto(imgId, svgId, src) {
-    const img = document.getElementById(imgId);
-    const svg = document.getElementById(svgId);
-    if (src) {
-      img.src = src;
+  // ── CLEAN BOTTLE SHOTS FROM THE WEB ──────────────────
+  // Order of preference everywhere: web bottle shot → your own photo → nothing.
+
+  function setWineImage(img, w, opts = {}) {
+    const own = opts.photo || w.thumb;
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = null;
+    const useOwn = () => {
+      img.onerror = null;
+      img.classList.remove('is-web');
+      if (own) {
+        img.classList.add('is-photo');
+        img.src = own;
+        img.hidden = false;
+      } else {
+        img.classList.remove('is-photo');
+        img.removeAttribute('src');
+        img.hidden = true;
+      }
+    };
+    if (w.imageUrl) {
+      img.classList.add('is-web');
+      img.classList.remove('is-photo');
       img.hidden = false;
-      svg.style.display = 'none';
+      img.onerror = useOwn;          // the website removed it: fall back
+      img.src = w.imageUrl;
     } else {
-      img.hidden = true;
-      img.removeAttribute('src');
-      svg.style.display = '';
+      useOwn();
     }
   }
 
+  const imageQuery = w => [w.name, w.producer].map(s => (s || '').trim().toLowerCase()).join('|');
+
+  function imagePrompt(w) {
+    const wine = [w.name, w.producer && `by ${w.producer}`, [w.region, w.country].filter(Boolean).join(', '),
+                  w.vintage && `vintage ${w.vintage}`].filter(Boolean).join(', ');
+    return `Find a clean product photo ("packshot") of this wine bottle on the web: ${wine}.
+
+Requirements for the photo:
+- The whole bottle of this exact wine: same producer and same wine. A different vintage is fine.
+- Upright, on a plain white or transparent background, like a wine shop's product photo. No people, glasses, scenery or other bottles.
+
+How to find it:
+1. Use web search to find a product page for this wine, ideally the producer's own website, otherwise a wine merchant.
+2. Use web fetch on the most promising page and look for the main product image (for example the og:image, or the first image in the product gallery).
+3. If that page doesn't work, try one more.
+
+The image_url must be a direct link to an image file (usually ending .jpg, .jpeg, .png or .webp, sometimes followed by ?parameters) that appears exactly in the fetched page or search results. Never guess, shorten or construct a URL.
+
+Reply with only this JSON and nothing else:
+{"image_url": "...", "page_url": "...", "site": "name of the website"}
+If you can't find a suitable photo, reply with only: {"image_url": null}`;
+  }
+
+  async function askClaudeForImage(key, model, w) {
+    const messages = [{ role: 'user', content: imagePrompt(w) }];
+    for (let round = 0; round < 4; round++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 90000);
+      let res;
+      try {
+        res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': key,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 1500,
+            tools: [
+              { type: 'web_search_20250305', name: 'web_search', max_uses: 3 },
+              { type: 'web_fetch_20250910', name: 'web_fetch', max_uses: 3, max_content_tokens: 30000 },
+            ],
+            messages,
+          }),
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!res.ok) {
+        let msg = '';
+        try { msg = (await res.json()).error.message; } catch (e) {}
+        throw new ApiError(res.status, msg);
+      }
+      const data = await res.json();
+      if (data.stop_reason === 'pause_turn') {
+        // Long search: send it back so Claude can carry on
+        messages.push({ role: 'assistant', content: data.content });
+        continue;
+      }
+      const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+      const match = text.match(/\{[\s\S]*\}/);
+      if (!match) return null;
+      try { return JSON.parse(match[0]); } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  // Make sure the image really loads and is bottle-shaped (portrait or square)
+  function verifyImage(url) {
+    return new Promise(resolve => {
+      if (!/^https:\/\//i.test(url || '')) return resolve(false);
+      const img = new Image();
+      img.referrerPolicy = 'no-referrer';
+      const timer = setTimeout(() => resolve(false), 15000);
+      img.onload = () => {
+        clearTimeout(timer);
+        const w = img.naturalWidth, h = img.naturalHeight;
+        resolve(w >= 200 && h >= 200 && h / w >= 0.8);
+      };
+      img.onerror = () => { clearTimeout(timer); resolve(false); };
+      img.src = url;
+    });
+  }
+
+  async function findWebImage(w) {
+    const key = getKey();
+    if (!key) return undefined;            // can't search without a key
+    let answer = null, lastErr;
+    for (const model of MODELS) {
+      try { answer = await askClaudeForImage(key, model, w); lastErr = null; break; }
+      catch (e) { lastErr = e; if (e.status !== 404) break; }
+    }
+    if (lastErr) throw lastErr;
+    const url = answer && typeof answer.image_url === 'string' ? answer.image_url.trim() : '';
+    if (!url || !(await verifyImage(url))) return null;
+    return {
+      imageUrl: url,
+      imagePage: typeof answer.page_url === 'string' ? answer.page_url : '',
+      imageSite: typeof answer.site === 'string' ? answer.site : '',
+    };
+  }
+
+  // Put a finished search result onto the wine being added and/or the saved wine
+  async function applyImageResult(id, query, found) {
+    const update = { imageChecked: true, imageUrl: '', imagePage: '', imageSite: '', ...(found || {}) };
+
+    if (draft && draft.id === id && imageQuery(draft) === query) {
+      Object.assign(draft, update);
+      if (current === 'match') setWineImage(document.getElementById('match-photo'), draft, { photo: matchPhoto });
+      if (current === 'tasting') setWineImage(document.getElementById('strip-photo'), draft);
+    }
+
+    const rec = cellar.find(x => x.id === id);
+    if (rec && imageQuery(rec) === query) {
+      Object.assign(rec, update);
+      try { await dbPut(rec); } catch (e) {}
+      renderCellar();
+      if (detailId === id) fillDetail(rec);
+    }
+  }
+
+  const imageJobs = new Map();   // wine id → search key, so each wine is only searched once at a time
+
+  async function searchImageFor(w) {
+    if (!w || !w.id || !w.name || !getKey()) return;
+    const query = imageQuery(w);
+    if (imageJobs.get(w.id) === query) return;
+    imageJobs.set(w.id, query);
+    try {
+      const found = await findWebImage(w);
+      if (found === undefined) return;               // no key
+      await applyImageResult(w.id, query, found);
+    } catch (e) {
+      // Network or account problem: leave it unchecked so it's tried again next launch
+    } finally {
+      if (imageJobs.get(w.id) === query) imageJobs.delete(w.id);
+    }
+  }
+
+  // Wines already in the cellar that have never been searched: one at a time, in the background
+  async function backfillImages() {
+    const todo = cellar.filter(w => !w.imageUrl && !w.imageChecked).slice(0, 10);
+    for (const w of todo) await searchImageFor(w);
+  }
+
+  let matchPhoto = null;   // sharper copy of your photo for the big match view (not saved)
+
   function fillMatch(w) {
-    showPhoto('match-photo', 'match-bottle-svg', w.photo || w.thumb);
+    setWineImage(document.getElementById('match-photo'), w, { photo: matchPhoto });
     document.getElementById('match-name').textContent = w.name;
     document.getElementById('match-producer').textContent =
       [w.producer, [w.region, w.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
@@ -2317,8 +2496,12 @@
     if (!result.identified || !wine.name) {
       return goManual(base, 'Couldn’t read the label — add the details yourself');
     }
+    wine.id = newId();
+    wine.createdAt = Date.now();
     draft = wine;
-    fillMatch({ ...wine, photo: small });   // sharper photo for the big view; not saved
+    matchPhoto = small;
+    fillMatch(wine);
+    searchImageFor(wine);   // look for a clean bottle shot while you check the details
     navigate('match');
   }
 
