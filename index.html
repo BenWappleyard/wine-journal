@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <title>Wine Journal</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Wine Journal">
@@ -686,7 +686,7 @@
     padding: 13px 15px;
     margin-bottom: 14px;
     font-family: "Inter Tight", sans-serif;
-    font-size: 15px;
+    font-size: 16px;             /* 16px+ stops the iPhone zooming in when typing */
     color: var(--ink);
     line-height: 1.55;
     cursor: text;
@@ -941,7 +941,7 @@
     border: none;
     outline: none;
     font-family: "Inter Tight", sans-serif;
-    font-size: 15px;
+    font-size: 16px;             /* 16px+ stops the iPhone zooming in when typing */
     font-weight: 500;
     color: var(--ink);
     padding: 14px 0;
@@ -1009,7 +1009,7 @@
     border: none;
     outline: none;
     font-family: "Inter Tight", system-ui, sans-serif;
-    font-size: 15px;
+    font-size: 16px;             /* 16px+ stops the iPhone zooming in when typing */
     color: var(--ink);
     -moz-appearance: textfield;
   }
@@ -1851,6 +1851,7 @@
   let current = 'cellar';
 
   function navigate(to, back = false) {
+    if (typeof resetPageShift === 'function') { const a = document.activeElement; if (a && a.blur) a.blur(); setTimeout(resetPageShift, 60); }
     const from = screens[current];
     const target = screens[to];
 
@@ -3269,6 +3270,27 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   });
 
   loadCellar();
+
+  // ── PUT THE PAGE BACK AFTER THE KEYBOARD CLOSES ──────
+  // iPhone shifts the page up to make room for the keyboard and doesn't always
+  // shift it back, which leaves buttons drawn in one place but tappable in another.
+  const isTyping = el => el && (el.isContentEditable || (el.matches && el.matches('input, textarea')));
+  function resetPageShift() {
+    if (isTyping(document.activeElement)) return;      // keyboard still in use
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+  document.addEventListener('focusout', () => {
+    // after the keyboard's closing animation
+    setTimeout(resetPageShift, 60);
+    setTimeout(resetPageShift, 350);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (window.innerHeight - window.visualViewport.height < 80) resetPageShift();   // keyboard gone
+    });
+  }
 
   // ── FULL-HEIGHT FIX FOR HOME-SCREEN APP ──────────────
   if (navigator.standalone || window.matchMedia('(display-mode: standalone)').matches) {
