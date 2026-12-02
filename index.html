@@ -1521,6 +1521,27 @@
     margin-left: 8px;
   }
 
+  /* ── CELLAR TOP: search + filter, top left ───────── */
+  #screen-cellar .cellar-header {
+    position: relative;
+    z-index: 15;                       /* stays above the search results */
+    display: block;
+    padding: calc(var(--safe-top) + 12px) 16px 10px;
+  }
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  /* Search mode: the list clears, the header stays; the X and field sit at the top */
+  #screen-cellar.searching .cellar-header { opacity: 1; transform: none; pointer-events: auto; }
+  #screen-cellar.searching .btn-filter { display: none; }
+  #screen-cellar.searching .search-pill { height: 44px; }
+  .search-view { padding-top: calc(var(--safe-top) + 78px); }
+
+  /* Bottom: just the +, centred */
+  .float-controls { justify-content: center; }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1611,10 +1632,31 @@
   </div>
 
   <div class="cellar-header">
-    <div class="cellar-title">Here's to you !</div>
-    <div class="cellar-count">
-      <span id="cellar-count-num" class="cellar-count-num">0</span>
-      <span id="cellar-count-label" class="cellar-count-label">Bottles</span>
+    <div class="top-controls">
+      <button id="btn-search" class="btn-search glass icon-btn" aria-label="Search">
+        <svg class="icon-search" width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink)" stroke-width="1.5"/>
+          <path d="M13 13l4 4" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <svg class="icon-close" width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 3l10 10M13 3L3 13" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button id="btn-filter" class="btn-filter glass icon-btn" aria-label="Filter">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <path d="M3 6h14M3 14h14" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="7.5" cy="6" r="2.2" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.6"/>
+          <circle cx="12.5" cy="14" r="2.2" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.6"/>
+        </svg>
+      </button>
+      <form id="search-form" class="search-pill" role="search" autocomplete="off">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink-muted)" stroke-width="1.6"/>
+          <path d="M13 13l4 4" stroke="var(--ink-muted)" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <input id="search-input" type="search" enterkeyhint="search" placeholder="Search your cellar"
+               autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search your cellar">
+      </form>
     </div>
   </div>
 
@@ -1627,28 +1669,11 @@
 
   <!-- Floating controls -->
   <div class="float-controls">
-    <button id="btn-search" class="btn-search glass icon-btn-lg" aria-label="Search">
-      <svg class="icon-search" width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink)" stroke-width="1.5"/>
-        <path d="M13 13l4 4" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/>
-      </svg>
-      <svg class="icon-close" width="16" height="16" viewBox="0 0 16 16" fill="none">
-        <path d="M3 3l10 10M13 3L3 13" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
-      </svg>
-    </button>
     <button id="btn-camera" class="btn-add glass icon-btn-lg" aria-label="Add a wine">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
         <path d="M10 3v14M3 10h14" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
     </button>
-    <form id="search-form" class="search-pill" role="search" autocomplete="off">
-      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-        <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink-muted)" stroke-width="1.6"/>
-        <path d="M13 13l4 4" stroke="var(--ink-muted)" stroke-width="1.6" stroke-linecap="round"/>
-      </svg>
-      <input id="search-input" type="search" enterkeyhint="search" placeholder="Search your cellar"
-             autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search your cellar">
-    </form>
   </div>
 </div>
 
@@ -2196,8 +2221,6 @@
   function renderCellar() {
     const list = document.getElementById('cellar-list');
     list.innerHTML = '';
-    document.getElementById('cellar-count-num').textContent = cellar.length;
-    document.getElementById('cellar-count-label').textContent = cellar.length === 1 ? 'Bottle' : 'Bottles';
 
     if (!cellar.length) {
       const empty = el('div', 'cellar-empty');
@@ -3517,11 +3540,10 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
       searchView.style.paddingBottom = '';
       return;
     }
-    const screenBottom = cellarScreen.getBoundingClientRect().bottom;
-    const keyboardTop = vv.offsetTop + vv.height;
-    const lift = Math.max(12, screenBottom - keyboardTop + 8);
-    floatControls.style.bottom = lift + 'px';
-    searchView.style.paddingBottom = (lift + 80) + 'px';
+    // Field is at the top; just leave room to scroll results clear of the keyboard
+    const keyboardHeight = cellarScreen.getBoundingClientRect().bottom - (vv.offsetTop + vv.height);
+    floatControls.style.bottom = '';
+    searchView.style.paddingBottom = Math.max(110, keyboardHeight + 24) + 'px';
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', placeControls);
@@ -3554,6 +3576,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   }
 
   searchBtn.addEventListener('click', () => (searching ? exitSearch() : enterSearch()));
+  document.getElementById('btn-filter').addEventListener('click', () => showToast('Filters coming soon'));
   searchInput.addEventListener('input', runSearch);
   searchInput.addEventListener('focus', () => setTimeout(placeControls, 350));
   searchInput.addEventListener('blur', () => setTimeout(placeControls, 100));
