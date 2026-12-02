@@ -2188,12 +2188,10 @@
   function formatLong(iso) {
     return parseISO(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   }
+  // Wines are grouped by month (year added for earlier years)
   function groupFor(iso) {
     const d = parseISO(iso);
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const daysAgo = Math.round((startOfToday - d) / 86400000);
-    if (daysAgo >= 0 && daysAgo < 7) return 'This week';
     const opts = { month: 'long' };
     if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
     return d.toLocaleDateString('en-GB', opts);
