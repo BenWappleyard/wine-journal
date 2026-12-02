@@ -1542,6 +1542,35 @@
   /* Bottom: just the +, centred */
   .float-controls { justify-content: center; }
 
+  /* ── MONTH LABEL WHILE SCROLLING (like Photos) ───── */
+  .month-pill {
+    position: absolute;
+    top: calc(var(--safe-top) + 18px);
+    right: max(16px, env(safe-area-inset-right, 0px));
+    z-index: 16;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 100px;
+    display: flex;
+    align-items: center;
+    font-family: "Lato", "Inter Tight", system-ui, sans-serif;
+    font-weight: 900;
+    font-size: 13px;
+    color: var(--ink);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .month-pill.show { opacity: 1; transform: none; transition-duration: 0.18s; }
+  #screen-cellar.searching .month-pill { opacity: 0; }
+  #month-pill-text { display: inline-block; }
+  .month-pill-swap { animation: monthSwap 0.22s ease; }
+  @keyframes monthSwap {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+  }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1661,6 +1690,7 @@
   </div>
 
   <div id="cellar-list" class="list-scroll"></div>
+  <div id="month-pill" class="month-pill glass" aria-hidden="true"><span id="month-pill-text"></span></div>
 
   <!-- Search mode: replaces the cellar content -->
   <div id="search-view" class="search-view">
@@ -2231,14 +2261,11 @@
       return;
     }
 
-    let lastGroup = null;
+    // No month headings: the month shows in a small label at the top right while scrolling
     cellar.forEach(w => {
-      const group = groupFor(w.date);
-      if (group !== lastGroup) {
-        list.append(el('div', 'group-label', group));
-        lastGroup = group;
-      }
-      list.append(buildCard(w));
+      const card = buildCard(w);
+      card.dataset.month = groupFor(w.date);
+      list.append(card);
     });
     if (searching) runSearch();   // keep results up to date after edits
   }
@@ -2263,6 +2290,34 @@
     card.append(thumb, info, score);
     return card;
   }
+
+  // ── MONTH LABEL WHILE SCROLLING ──────────────────────
+  // Shows the month of the wines at the top of the screen; fades away a second after you stop.
+  const cellarList = document.getElementById('cellar-list');
+  const monthPill = document.getElementById('month-pill');
+  const monthText = document.getElementById('month-pill-text');
+  let monthHide = null, monthTick = false;
+
+  function updateMonthPill() {
+    monthTick = false;
+    if (searching) return;
+    const top = cellarList.getBoundingClientRect().top;
+    const card = [...cellarList.querySelectorAll('.wine-card')].find(c => c.getBoundingClientRect().bottom > top + 24);
+    if (!card) return;
+    const month = card.dataset.month;
+    if (monthText.textContent !== month) {
+      monthText.textContent = month;
+      monthText.classList.remove('month-pill-swap');
+      void monthText.offsetWidth;
+      monthText.classList.add('month-pill-swap');
+    }
+    monthPill.classList.add('show');
+    clearTimeout(monthHide);
+    monthHide = setTimeout(() => monthPill.classList.remove('show'), 1000);
+  }
+  cellarList.addEventListener('scroll', () => {
+    if (!monthTick) { monthTick = true; requestAnimationFrame(updateMonthPill); }
+  }, { passive: true });
 
   document.getElementById('cellar-list').addEventListener('click', e => {
     const card = e.target.closest('.wine-card');
