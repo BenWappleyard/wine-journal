@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1A1D1E" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Caveat:wght@400;500&family=Lato:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Caveat:wght@400;500&family=Lato:wght@400;700;900&display=swap">
 
 <style>
   :root {
@@ -1469,6 +1469,7 @@
   }
 
   /* ── LABELS + TITLES: small and printed, in Lato ─── */
+  /* Sentence case, bold — no spaced-out capitals */
   .cellar-count-label,
   .detail-meta-cell-label,
   .detail-section-label,
@@ -1478,13 +1479,17 @@
   .wash-label,
   .meta-field-lbl {
     font-family: "Lato", "Inter Tight", system-ui, sans-serif;
-    font-weight: 700;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .meta-field-lbl { font-weight: 400; }
 
   /* ── WINE PAGE DETAILS: notebook lines, your entries handwritten ── */
   .detail-meta-grid {
     display: block;
+    margin-top: 8px;
     margin-bottom: 24px;
   }
   .detail-meta-cell {
@@ -1965,7 +1970,6 @@
     <div id="d-note" class="detail-note-empty">No note yet. Tap Edit to add one.</div>
 
     <!-- Meta grid -->
-    <div class="detail-section-label" style="margin-top:4px;">Details</div>
     <div class="detail-meta-grid">
       <div class="detail-meta-cell">
         <div class="detail-meta-cell-label">Tasted</div>
