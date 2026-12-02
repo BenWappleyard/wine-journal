@@ -1403,6 +1403,51 @@
   @keyframes wjRecede  { to { opacity: 0; transform: scale(0.96); } }
   @keyframes wjReturn  { from { opacity: 0; transform: scale(0.96); } }
 
+  /* ── GLASS ICON BUTTONS (one style across the app) ─ */
+  .glass {
+    background: rgba(251, 250, 247, 0.55);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.9),    /* light catching the top edge */
+      inset 0 -1px 2px rgba(35, 40, 42, 0.05),
+      0 6px 20px rgba(35, 40, 42, 0.14);
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  /* Darker tint of the same glass for dark backgrounds (camera) */
+  .glass.glass-dark {
+    background: rgba(20, 20, 20, 0.28);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+  .glass:active { transform: scale(0.92); opacity: 0.9; }
+  .icon-btn, .icon-btn-lg {
+    border-radius: 50%;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .icon-btn    { width: 44px; height: 44px; }
+  .icon-btn-lg { width: 50px; height: 50px; }
+  .camera-type.glass { transform: translateY(-50%); }
+  .camera-type.glass:active { transform: translateY(-50%) scale(0.95); }
+
+  /* Wine page: Back and Edit float over the page, which scrolls underneath */
+  .detail-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .detail-header > * { pointer-events: auto; }
+  .detail-scroll { padding-top: calc(var(--safe-top) + 66px); }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1509,7 +1554,7 @@
 
   <!-- Floating controls -->
   <div class="float-controls">
-    <button id="btn-search" class="btn-search" aria-label="Search">
+    <button id="btn-search" class="btn-search glass icon-btn-lg" aria-label="Search">
       <svg class="icon-search" width="20" height="20" viewBox="0 0 20 20" fill="none">
         <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink)" stroke-width="1.5"/>
         <path d="M13 13l4 4" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/>
@@ -1518,9 +1563,9 @@
         <path d="M3 3l10 10M13 3L3 13" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
     </button>
-    <button id="btn-camera" class="btn-add" aria-label="Add a wine">
+    <button id="btn-camera" class="btn-add glass icon-btn-lg" aria-label="Add a wine">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-        <path d="M10 3v14M3 10h14" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <path d="M10 3v14M3 10h14" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
     </button>
     <form id="search-form" class="search-pill" role="search" autocomplete="off">
@@ -1555,15 +1600,15 @@
   </div>
 
   <!-- Dismiss -->
-  <button id="camera-close" class="camera-dismiss">
+  <button id="camera-close" class="camera-dismiss glass glass-dark icon-btn" aria-label="Close camera">
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <path d="M1 1l12 12M13 1L1 13" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M2 2l10 10M12 2L2 12" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
     </svg>
   </button>
 
   <!-- Bottom controls -->
   <div class="camera-bottom">
-    <button id="btn-manual" class="camera-type" type="button">Type it instead</button>
+    <button id="btn-manual" class="camera-type glass glass-dark" type="button">Type it instead</button>
     <button id="btn-shutter" class="shutter">
       <div class="shutter-inner"></div>
     </button>
@@ -1676,8 +1721,8 @@
 
   <div class="tasting-header">
     <div id="tasting-title" class="tasting-title">Tasting note</div>
-    <button id="tasting-close" class="btn-dismiss-sm">
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 1l10 10M11 1L1 11" stroke="var(--ink-muted)" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <button id="tasting-close" class="btn-dismiss-sm glass icon-btn" aria-label="Close">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round"/></svg>
     </button>
   </div>
 
@@ -1801,11 +1846,12 @@
   </div>
 
   <div class="detail-header">
-    <button id="detail-back" class="btn-back">
-      <svg width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M7 1L1 7l6 6" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Cellar
+    <button id="detail-back" class="btn-back glass icon-btn" aria-label="Back to cellar">
+      <svg width="10" height="18" viewBox="0 0 10 18" fill="none"><path d="M8.5 2L2 9l6.5 7" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <button id="btn-edit" class="btn-edit">Edit</button>
+    <button id="btn-edit" class="btn-edit glass icon-btn" aria-label="Edit">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M11.8 3.2l3 3L6 15H3v-3l8.8-8.8z" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    </button>
   </div>
 
   <div class="detail-scroll">
