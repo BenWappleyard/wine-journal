@@ -1448,6 +1448,26 @@
   .detail-header > * { pointer-events: auto; }
   .detail-scroll { padding-top: calc(var(--safe-top) + 66px); }
 
+  /* Your own photo at the top of the form */
+  .form-photo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .form-photo[hidden] { display: none; }
+  .form-photo img {
+    width: 56px;
+    height: 74px;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(35,40,42,0.12);
+  }
+  .form-photo-label {
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+
   /* ── API KEY SHEET ───────────────────────────────── */
   .sheet-backdrop {
     position: fixed;
@@ -1749,6 +1769,10 @@
     </div>
 
     <!-- Meta fields — shown only in manual entry flow -->
+    <div id="form-photo" class="form-photo" hidden>
+      <img id="form-photo-img" alt="">
+      <span class="form-photo-label">Your photo</span>
+    </div>
     <div id="meta-fields" class="meta-fields" style="display:none;">
       <div class="meta-field-row">
         <span class="meta-field-lbl">Wine</span>
@@ -2058,6 +2082,14 @@
       if (w.rating == null && typeof w.score === 'number') {
         w.rating = toHalf(w.score / 10);
         delete w.score;
+        try { await dbPut(w); } catch (e) {}
+      }
+    }
+    // Drop web shots that today's stricter rules wouldn't have chosen
+    for (const w of cellar) {
+      if (w.imageUrl && !canUseWebShot(w)) {
+        w.imageUrl = w.imagePage = w.imageSite = '';
+        w.imageChecked = true;
         try { await dbPut(w); } catch (e) {}
       }
     }
@@ -2509,6 +2541,10 @@
     document.getElementById('tasting-strip-meta').textContent = [draft.producer, draft.vintage].filter(Boolean).join(' · ');
     setWineImage(document.getElementById('strip-photo'), draft);
     showMetaFields(mode !== 'scan');
+    // Show your own photo whenever you're typing the details (the strip already shows it in scan mode)
+    const formPhoto = document.getElementById('form-photo');
+    formPhoto.hidden = !(draft.thumb && mode !== 'scan');
+    if (draft.thumb) document.getElementById('form-photo-img').src = draft.thumb;
 
     document.getElementById('tasting-note-field').textContent = draft.note || '';
     setDate(draft.date || todayISO());
@@ -2524,7 +2560,10 @@
     navigate('tasting');
   }
 
-  document.getElementById('tasting-change').addEventListener('click', () => showMetaFields(true));
+  document.getElementById('tasting-change').addEventListener('click', () => {
+    showMetaFields(true);
+    if (draft.thumb) document.getElementById('form-photo').hidden = false;
+  });
 
   async function saveTasting() {
     const fields = {};
@@ -2562,6 +2601,7 @@
       rec.imageUrl = rec.imagePage = rec.imageSite = '';
       rec.imageChecked = false;
       rec.detailsChecked = false;
+      if (rec.labelMatched) rec.labelMatched = false;   // you corrected what Claude read
     }
 
     try {
@@ -2971,6 +3011,8 @@
 
 Requirements for the photo:
 - The whole bottle of this exact wine: same producer and same wine. A different vintage is fine.
+- Only use a photo when the page is clearly for this exact wine from this producer. A bottle of a similar wine, the same appellation from a different producer, or a different cuvée is NOT acceptable.
+- If the details above are too vague to pin down one specific wine, or you are not sure, reply {"image_url": null}. No photo is far better than the wrong photo.
 - Upright, on a plain white or transparent background, like a wine shop's product photo. No people, glasses, scenery or other bottles.
 
 How to find it:
@@ -3089,8 +3131,18 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   const imageJobs = new Map();   // wine id → search key, so each wine is only searched once at a time
 
+  // Web bottle shots only for wines we're sure about:
+  //  - identified by Claude from the label, or
+  //  - typed in with both a producer and a wine name.
+  // If you took a photo and the label wasn't recognised, your photo is the image.
+  function canUseWebShot(w) {
+    if (w.labelMatched === true) return true;
+    if (w.labelMatched === false && w.thumb) return false;
+    return !!((w.name || '').trim() && (w.producer || '').trim().length >= 2);
+  }
+
   async function searchImageFor(w) {
-    if (!w || !w.id || !w.name || !getKey()) return;
+    if (!w || !w.id || !w.name || !getKey() || !canUseWebShot(w)) return;
     const query = imageQuery(w);
     if (imageJobs.get(w.id) === query) return;
     imageJobs.set(w.id, query);
@@ -3107,7 +3159,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   // Wines already in the cellar that have never been searched: one at a time, in the background
   async function backfillImages() {
-    const todo = cellar.filter(w => !w.imageUrl && !w.imageChecked).slice(0, 10);
+    const todo = cellar.filter(w => !w.imageUrl && !w.imageChecked && canUseWebShot(w)).slice(0, 10);
     for (const w of todo) await searchImageFor(w);
   }
 
@@ -3247,7 +3299,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   async function runIdentification(photo) {
     startWashAnimation();
     const [thumb, small, photoLarge] = await Promise.all([makeThumb(photo), shrinkPhoto(photo), makeThumb(photo, 1200)]);
-    const base = { thumb, photoLarge };
+    const base = { thumb, photoLarge, labelMatched: false };   // becomes true only if Claude recognises the label
 
     let key = getKey();
     if (!key) {
@@ -3283,6 +3335,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     }
     wine.id = newId();
     wine.createdAt = Date.now();
+    wine.labelMatched = true;
     draft = wine;
     matchPhoto = small;
     fillMatch(wine);
