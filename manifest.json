@@ -1,6 +1,6 @@
 {
-  "name": "Wine Journal",
-  "short_name": "Wine Journal",
+  "name": "Sucellus",
+  "short_name": "Sucellus",
   "description": "Personal wine tasting logbook",
   "start_url": ".",
   "display": "standalone",
