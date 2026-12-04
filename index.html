@@ -1168,21 +1168,24 @@
   #tasting-note-field { white-space: pre-wrap; }   /* line breaks show while typing and editing */
 
   /* ── ONE + BUTTON ────────────────────────────────── */
-  .btn-add {
+  .btn-add {          /* same frosted glass as the icon buttons at the top */
     height: 50px;
     padding: 0 22px 0 18px;
     gap: 8px;
     border-radius: 100px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: var(--vine-grad);
-    color: #FBF8F2;
-    font-family: "Caveat Brush", "Caveat", system-ui, sans-serif;
-    font-size: 24px;
-    font-weight: 400;   /* hand-lettered, like a producer's scrawl */
+    background: rgba(251, 248, 242, 0.55);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.9),
+      inset 0 -1px 2px rgba(35, 40, 42, 0.05),
+      0 6px 20px rgba(35, 40, 42, 0.14);
+    color: var(--ink);
+    font-family: "Barlow Semi Condensed", system-ui, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
     letter-spacing: 0;
-    text-shadow: 0 1px 1px rgba(30, 36, 10, 0.25);
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22), 0 6px 18px rgba(20, 28, 18, 0.35);
-    box-shadow: 0 2px 12px rgba(35,40,42,0.2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1591,6 +1594,8 @@
   #screen-cellar {
     background: #D2CBC0 url("stone.jpg?v=8") 0 0 / 512px 512px repeat;
   }
+  /* Cards let a little of the stone through */
+  #screen-cellar .wine-card { background: rgba(251, 248, 242, 0.88); }
 
   /* ── ROLLIN' SEARCH ──────────────────────────────────
      The search button rolls right like a ball, unrolling the search bar
