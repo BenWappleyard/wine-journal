@@ -1129,26 +1129,7 @@
   .search-results .wine-card { margin-bottom: 12px; }
 
   .float-controls { transition: bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .search-pill { display: none; }
   #screen-cellar.searching .add-pill { display: none; }
-  #screen-cellar.searching .search-pill {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1;
-    min-width: 0;
-    height: 50px;
-    padding: 0 18px;
-    background: var(--surface);
-    border-radius: 100px;
-    box-shadow: 0 2px 12px rgba(35,40,42,0.2);
-    transform-origin: left center;
-    animation: searchPillIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  @keyframes searchPillIn {
-    from { opacity: 0; transform: translateX(-24px) scaleX(0.6); }
-    to   { opacity: 1; transform: none; }
-  }
   #search-input {
     flex: 1;
     min-width: 0;
@@ -1165,17 +1146,6 @@
   #search-input::placeholder { color: var(--ink-muted); opacity: 0.7; }
   #search-input::-webkit-search-cancel-button,
   #search-input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
-
-  .btn-search .icon-close { display: none; }
-  #screen-cellar.searching .btn-search .icon-search { display: none; }
-  #screen-cellar.searching .btn-search .icon-close {
-    display: block;
-    animation: iconSpinIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  @keyframes iconSpinIn {
-    from { opacity: 0; transform: rotate(-90deg) scale(0.6); }
-    to   { opacity: 1; transform: none; }
-  }
 
   .search-chips {
     display: flex;
@@ -1552,8 +1522,6 @@
   }
   /* Search mode: the list clears, the header stays; the X and field sit at the top */
   #screen-cellar.searching .cellar-header { opacity: 1; transform: none; pointer-events: auto; }
-  #screen-cellar.searching .btn-filter { display: none; }
-  #screen-cellar.searching .search-pill { height: 44px; }
   .search-view { padding-top: calc(var(--safe-top) + 78px); }
 
   /* Bottom: just the +, centred */
@@ -1645,9 +1613,62 @@
     margin-bottom: 6px;
   }
 
+  /* ── ROLLIN' SEARCH ──────────────────────────────────
+     The search button rolls right like a ball, unrolling the search bar
+     behind it; the magnifier spins round into the X. Reverse to close. */
+  .top-controls { position: relative; height: 44px; --roll: 300px; --spin: 780deg; }
+  .top-controls > .icon-btn { position: absolute; top: 0; }
+  .btn-search  { left: 0; z-index: 3; }
+  .btn-filter  { left: 54px; }
+  .btn-settings { right: 0; }
+  .btn-filter, .btn-settings {
+    transition: opacity 0.25s ease 0.3s, transform 0.25s ease 0.3s;   /* come back once the ball is home */
+  }
+  #screen-cellar.searching .btn-filter,
+  #screen-cellar.searching .btn-settings {
+    opacity: 0; transform: scale(0.8); pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .btn-search {
+    transition: transform 0.6s cubic-bezier(0.33, 0.9, 0.25, 1);
+  }
+  .btn-search:active { transform: scale(0.92); }
+  #screen-cellar.searching .btn-search { transform: translateX(var(--roll)); }
+  #screen-cellar.searching .btn-search:active { transform: translateX(var(--roll)) scale(0.92); }
+  .btn-search .roll {
+    position: relative; width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.6s cubic-bezier(0.33, 0.9, 0.25, 1);
+  }
+  #screen-cellar.searching .btn-search .roll { transform: rotate(var(--spin)); }
+  .btn-search .roll svg { position: absolute; transition: opacity 0.2s ease 0.18s; }
+  .btn-search .icon-close { opacity: 0; }
+  #screen-cellar.searching .btn-search .icon-search { opacity: 0; }
+  #screen-cellar.searching .btn-search .icon-close { opacity: 1; }
+
+  .search-pill {
+    position: absolute; inset: 0; z-index: 2;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 56px 0 16px;            /* the ball sits at the right end */
+    background: var(--surface);
+    border-radius: 100px;
+    box-shadow: 0 2px 12px rgba(35,40,42,0.16);
+    opacity: 0; pointer-events: none;
+    clip-path: inset(0 calc(100% - 44px) 0 0 round 22px);   /* rolled up under the ball */
+    transition: clip-path 0.6s cubic-bezier(0.33, 0.9, 0.25, 1), opacity 0.1s linear 0.5s;
+  }
+  .search-pill > * { opacity: 0; transition: opacity 0.15s ease; }
+  #screen-cellar.searching .search-pill {
+    opacity: 1; pointer-events: auto;
+    clip-path: inset(0 0 0 0 round 22px);
+    transition: clip-path 0.6s cubic-bezier(0.33, 0.9, 0.25, 1), opacity 0.05s linear;
+  }
+  #screen-cellar.searching .search-pill > * { opacity: 1; transition: opacity 0.25s ease 0.25s; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-search, .btn-search .roll, .search-pill { transition-duration: 0.01s !important; }
+  }
+
   /* ── SETTINGS ────────────────────────────────────── */
-  .btn-settings { margin-left: auto; }
-  #screen-cellar.searching .btn-settings { display: none; }
   #settings-sheet .sheet { max-height: 88vh; overflow-y: auto; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; }
   .sheet-close {
@@ -1703,6 +1724,7 @@
   <div class="cellar-header">
     <div class="top-controls">
       <button id="btn-search" class="btn-search glass icon-btn" aria-label="Search">
+        <span class="roll">
         <svg class="icon-search" width="20" height="20" viewBox="0 0 20 20" fill="none">
           <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink)" stroke-width="1.5"/>
           <path d="M13 13l4 4" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/>
@@ -1710,6 +1732,7 @@
         <svg class="icon-close" width="16" height="16" viewBox="0 0 16 16" fill="none">
           <path d="M3 3l10 10M13 3L3 13" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
         </svg>
+        </span>
       </button>
       <button id="btn-filter" class="btn-filter glass icon-btn" aria-label="Filter">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
@@ -3683,7 +3706,17 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     if (document.activeElement === searchInput) searchInput.blur();
   }
 
+  // How far the ball rolls (to the right-hand end) and how much it turns on the way
+  function measureRoll() {
+    const bar = cellarScreen.querySelector('.top-controls');
+    const dist = Math.max(0, bar.clientWidth - 44);
+    bar.style.setProperty('--roll', dist + 'px');
+    bar.style.setProperty('--spin', Math.round(dist / (Math.PI * 44) * 360) + 'deg');
+  }
+  window.addEventListener('resize', measureRoll);
+
   function enterSearch() {
+    measureRoll();
     searching = true;
     searchInput.value = '';
     runSearch();
