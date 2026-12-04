@@ -1649,7 +1649,7 @@
   .search-pill {
     position: absolute; inset: 0; z-index: 2;
     display: flex; align-items: center; gap: 10px;
-    padding: 0 56px 0 16px;            /* the ball sits at the right end */
+    padding: 0 56px 0 20px;            /* the ball sits at the right end */
     background: var(--surface);
     border-radius: 100px;
     box-shadow: 0 2px 12px rgba(35,40,42,0.16);
@@ -1748,10 +1748,6 @@
         </svg>
       </button>
       <form id="search-form" class="search-pill" role="search" autocomplete="off">
-        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <circle cx="8.5" cy="8.5" r="5.5" stroke="var(--ink-muted)" stroke-width="1.6"/>
-          <path d="M13 13l4 4" stroke="var(--ink-muted)" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
         <input id="search-input" type="search" enterkeyhint="search" placeholder="Search your cellar"
                autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search your cellar">
       </form>
