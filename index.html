@@ -3576,7 +3576,10 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   // Lower-case and drop accents, so "cremant" finds "Crémant"
   const fold = v => (v == null ? '' : String(v)).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-  // Every word must match somewhere; name and producer count most
+  // Every typed word must match the START of a word somewhere ("v" finds
+  // Pouilly-Vinzelles but not Gavi). The start of the wine or producer name
+  // ranks highest. Notes only join in from 3 letters, so a single letter
+  // doesn't pull in every note that mentions "violets".
   const SEARCH_FIELDS = [['name', 6], ['producer', 5], ['appellation', 3], ['region', 3], ['country', 3], ['grape', 3],
                          ['type', 3], ['vintage', 3], ['where', 1], ['note', 1]];
   function scoreWine(w, words) {
@@ -3584,11 +3587,16 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     for (const word of words) {
       let best = 0;
       for (const [field, weight] of SEARCH_FIELDS) {
+        if (field === 'note' && word.length < 3) continue;
         const text = fold(w[field]);
-        const i = text.indexOf(word);
-        if (i === -1) continue;
-        const wordStart = i === 0 || /[^a-z0-9]/.test(text[i - 1]);
-        best = Math.max(best, weight * (wordStart ? 2 : 1));
+        let i = text.indexOf(word);
+        while (i !== -1) {
+          if (i === 0 || /[^a-z0-9]/.test(text[i - 1])) {
+            best = Math.max(best, weight * (i === 0 ? 2 : 1));   // very start counts double
+            break;
+          }
+          i = text.indexOf(word, i + 1);
+        }
       }
       if (!best) return 0;
       total += best;
