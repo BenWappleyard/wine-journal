@@ -1645,6 +1645,23 @@
     margin-bottom: 6px;
   }
 
+  /* ── SETTINGS ────────────────────────────────────── */
+  .btn-settings { margin-left: auto; }
+  #screen-cellar.searching .btn-settings { display: none; }
+  #settings-sheet .sheet { max-height: 88vh; overflow-y: auto; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .sheet-close {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--hairline); background: var(--surface);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .set-label {
+    font-family: Lato, system-ui, sans-serif;
+    font-weight: 900; font-size: 13px; color: var(--ink-muted);
+    margin-top: 12px;
+  }
+  .sheet-text.ok { color: var(--vine); }
+
   /* ── SUCCESS TOAST ───────────────────────────────── */
   .toast {
     position: fixed;
@@ -1699,6 +1716,12 @@
           <path d="M3 6h14M3 14h14" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/>
           <circle cx="7.5" cy="6" r="2.2" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.6"/>
           <circle cx="12.5" cy="14" r="2.2" fill="var(--ground)" stroke="var(--ink)" stroke-width="1.6"/>
+        </svg>
+      </button>
+      <button id="btn-settings" class="btn-settings glass icon-btn" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
         </svg>
       </button>
       <form id="search-form" class="search-pill" role="search" autocomplete="off">
@@ -2070,6 +2093,26 @@
 <!-- Enlarged bottle image (tap the picture on a wine's page) -->
 <div id="photo-viewer" class="photo-viewer" hidden aria-modal="true" role="dialog" aria-label="Bottle image">
   <img id="photo-viewer-img" alt="" draggable="false">
+</div>
+
+<!-- Settings sheet -->
+<div id="settings-sheet" class="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="settings-title">
+    <div class="sheet-head">
+      <div id="settings-title" class="sheet-title">Settings</div>
+      <button id="settings-close" class="sheet-close" type="button" aria-label="Close">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 3l10 10M13 3L3 13" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="set-label">Backup</div>
+    <p id="backup-msg" class="sheet-text">Your wines are saved only on this phone. Save a backup to Files or iCloud Drive to keep them safe.</p>
+    <button id="btn-backup" class="btn-primary" type="button">Save a backup</button>
+    <button id="btn-restore" class="btn-secondary" type="button">Restore from backup</button>
+    <input id="restore-file" type="file" accept=".json,application/json" hidden>
+    <div class="set-label">Reading labels</div>
+    <p id="key-status" class="sheet-text"></p>
+    <button id="btn-change-key" class="btn-secondary" type="button">Change API key</button>
+  </div>
 </div>
 
 <!-- API key sheet: asked once, stored only on this phone -->
@@ -2989,12 +3032,13 @@
   }
 
   // Shows the key sheet; resolves with the key, or null if they chose to type details instead
-  function askForKey(message) {
+  function askForKey(message, cancelLabel) {
     const sheet = document.getElementById('key-sheet');
     const form  = document.getElementById('key-form');
     const input = document.getElementById('key-input');
     const msg   = document.getElementById('key-msg');
     const cancel = document.getElementById('key-cancel');
+    cancel.textContent = cancelLabel || 'Add details myself';
     msg.textContent = message || 'To read wine labels, paste your Anthropic API key. It’s saved only on this phone.';
     msg.classList.toggle('error', !!message);
     input.value = '';
@@ -3654,6 +3698,94 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   searchBtn.addEventListener('click', () => (searching ? exitSearch() : enterSearch()));
   document.getElementById('btn-filter').addEventListener('click', () => showToast('Filters coming soon'));
+
+  // ── SETTINGS: backup, restore, API key ─────────────
+  const settingsSheet = document.getElementById('settings-sheet');
+  const backupMsg = document.getElementById('backup-msg');
+  const BACKUP_TEXT = backupMsg.textContent;
+
+  function setBackupMsg(text, kind) {
+    backupMsg.textContent = text || BACKUP_TEXT;
+    backupMsg.classList.toggle('error', kind === 'error');
+    backupMsg.classList.toggle('ok', kind === 'ok');
+  }
+  function openSettings() {
+    setBackupMsg();
+    const k = getKey();
+    document.getElementById('key-status').textContent = k
+      ? 'Your Anthropic key is saved on this phone (ending …' + k.slice(-4) + ').'
+      : 'No Anthropic key saved yet, so labels can’t be read automatically.';
+    settingsSheet.hidden = false;
+  }
+  const closeSettings = () => { settingsSheet.hidden = true; };
+
+  document.getElementById('btn-settings').addEventListener('click', openSettings);
+  document.getElementById('settings-close').addEventListener('click', closeSettings);
+  settingsSheet.addEventListener('click', e => { if (e.target === settingsSheet) closeSettings(); });
+
+  function localISO(d = new Date()) {
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  // Save every wine (photos included) into one file
+  document.getElementById('btn-backup').addEventListener('click', async () => {
+    if (!cellar.length) { setBackupMsg('There are no wines to back up yet.', 'error'); return; }
+    const data = { app: 'Sucellus', kind: 'backup', version: 1, savedAt: new Date().toISOString(), wines: cellar };
+    const name = 'sucellus-backup-' + localISO() + '.json';
+    const file = new File([JSON.stringify(data)], name, { type: 'application/json' });
+    const n = cellar.length, words = n + (n === 1 ? ' wine' : ' wines');
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });   // choose "Save to Files"
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file);
+        a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      }
+      setBackupMsg('Backup of ' + words + ' ready. Make sure you chose “Save to Files”.', 'ok');
+    } catch (e) {
+      if (e && e.name === 'AbortError') setBackupMsg('Backup cancelled — nothing was saved.', 'error');
+      else setBackupMsg('Couldn’t make the backup. Please try again.', 'error');
+    }
+  });
+
+  // Bring wines back from a backup file. Wines already here are kept;
+  // a wine in both places takes the backup's version.
+  const restoreFile = document.getElementById('restore-file');
+  document.getElementById('btn-restore').addEventListener('click', () => { restoreFile.value = ''; restoreFile.click(); });
+  restoreFile.addEventListener('change', async () => {
+    const f = restoreFile.files && restoreFile.files[0];
+    if (!f) return;
+    let wines;
+    try {
+      const data = JSON.parse(await f.text());
+      wines = Array.isArray(data) ? data : data && data.wines;
+      if (!Array.isArray(wines)) throw new Error('not a backup');
+      wines = wines.filter(w => w && typeof w === 'object' && w.id);
+    } catch (e) {
+      setBackupMsg('That file isn’t a Sucellus backup. Choose the file you saved from this screen.', 'error');
+      return;
+    }
+    if (!wines.length) { setBackupMsg('That backup has no wines in it.', 'error'); return; }
+    try {
+      for (const w of wines) await dbPut(w);
+    } catch (e) {
+      setBackupMsg('Couldn’t restore everything. Please try again.', 'error');
+      return;
+    }
+    await loadCellar();
+    const n = wines.length;
+    setBackupMsg('Restored ' + n + (n === 1 ? ' wine.' : ' wines.'), 'ok');
+  });
+
+  document.getElementById('btn-change-key').addEventListener('click', async () => {
+    closeSettings();
+    const k = await askForKey(null, 'Cancel');
+    if (k) showToast('Key saved');
+  });
   searchInput.addEventListener('input', runSearch);
   searchInput.addEventListener('focus', () => setTimeout(placeControls, 350));
   searchInput.addEventListener('blur', () => setTimeout(placeControls, 100));
