@@ -1622,7 +1622,7 @@
   .btn-filter  { left: 54px; }
   .btn-settings { right: 0; }
   .btn-filter, .btn-settings {
-    transition: opacity 0.25s ease 0.3s, transform 0.25s ease 0.3s;   /* come back once the ball is home */
+    transition: opacity 0.25s ease 0.5s, transform 0.25s ease 0.5s;   /* come back once the ball is home */
   }
   #screen-cellar.searching .btn-filter,
   #screen-cellar.searching .btn-settings {
@@ -1630,7 +1630,7 @@
     transition: opacity 0.16s ease, transform 0.16s ease;
   }
   .btn-search {
-    transition: transform 0.6s cubic-bezier(0.33, 0.9, 0.25, 1);
+    transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1);
   }
   .btn-search:active { transform: scale(0.92); }
   #screen-cellar.searching .btn-search { transform: translateX(var(--roll)); }
@@ -1638,10 +1638,10 @@
   .btn-search .roll {
     position: relative; width: 20px; height: 20px;
     display: flex; align-items: center; justify-content: center;
-    transition: transform 0.6s cubic-bezier(0.33, 0.9, 0.25, 1);
+    transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1);
   }
   #screen-cellar.searching .btn-search .roll { transform: rotate(var(--spin)); }
-  .btn-search .roll svg { position: absolute; transition: opacity 0.2s ease 0.18s; }
+  .btn-search .roll svg { position: absolute; transition: opacity 0.2s ease 0.3s; }
   .btn-search .icon-close { opacity: 0; }
   #screen-cellar.searching .btn-search .icon-search { opacity: 0; }
   #screen-cellar.searching .btn-search .icon-close { opacity: 1; }
@@ -1655,15 +1655,15 @@
     box-shadow: 0 2px 12px rgba(35,40,42,0.16);
     opacity: 0; pointer-events: none;
     clip-path: inset(0 calc(100% - 44px) 0 0 round 22px);   /* rolled up under the ball */
-    transition: clip-path 0.6s cubic-bezier(0.33, 0.9, 0.25, 1), opacity 0.1s linear 0.5s;
+    transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1), opacity 0.1s linear 0.65s;
   }
   .search-pill > * { opacity: 0; transition: opacity 0.15s ease; }
   #screen-cellar.searching .search-pill {
     opacity: 1; pointer-events: auto;
     clip-path: inset(0 0 0 0 round 22px);
-    transition: clip-path 0.6s cubic-bezier(0.33, 0.9, 0.25, 1), opacity 0.05s linear;
+    transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1), opacity 0.05s linear;
   }
-  #screen-cellar.searching .search-pill > * { opacity: 1; transition: opacity 0.25s ease 0.25s; }
+  #screen-cellar.searching .search-pill > * { opacity: 1; transition: opacity 0.25s ease 0.4s; }
   @media (prefers-reduced-motion: reduce) {
     .btn-search, .btn-search .roll, .search-pill { transition-duration: 0.01s !important; }
   }
@@ -3711,7 +3711,9 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     const bar = cellarScreen.querySelector('.top-controls');
     const dist = Math.max(0, bar.clientWidth - 44);
     bar.style.setProperty('--roll', dist + 'px');
-    bar.style.setProperty('--spin', Math.round(dist / (Math.PI * 44) * 360) + 'deg');
+    // whole turns only, so the X always lands upright
+    const turns = Math.max(1, Math.round(dist / (Math.PI * 44)));
+    bar.style.setProperty('--spin', turns * 360 + 'deg');
   }
   window.addEventListener('resize', measureRoll);
 
