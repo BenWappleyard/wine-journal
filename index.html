@@ -1588,8 +1588,25 @@
      Worn limestone flags behind the cellar (home) screen only: patchy wear, grit,
      pits, scuffs and faint joints between the slabs. Generated, tiles seamlessly. */
   #screen-cellar {
-    background: var(--ground) url("stone.jpg?v=3") 0 0 / 512px 512px repeat;
+    background:
+      radial-gradient(ellipse 70% 26% at 20% 34%, rgba(255, 214, 150, 0.22), transparent 70%),  /* lamp glow */
+      radial-gradient(ellipse 70% 26% at 82% 58%, rgba(255, 214, 150, 0.16), transparent 70%),  /* lamp glow */
+      radial-gradient(ellipse 130% 95% at 50% 42%, transparent 42%, rgba(20, 16, 10, 0.5) 100%), /* shadowy edges */
+      #7C7463 url("stone.jpg?v=4") 0 0 / 512px 512px repeat;
   }
+  /* Darker floor: glass buttons take a smoky tint, loose text goes light */
+  #screen-cellar .glass {
+    background: rgba(40, 36, 30, 0.35);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 6px 20px rgba(0, 0, 0, 0.3);
+  }
+  #screen-cellar .glass [stroke="var(--ink)"] { stroke: #F4EEE4; }
+  #screen-cellar .glass [fill="var(--ground)"] { fill: #5E5749; }
+  /* Once rolled onto the cream search bar, the ball matches it */
+  #screen-cellar.searching .btn-search.glass { background: var(--surface); border-color: var(--hairline); }
+  #screen-cellar.searching .btn-search [stroke="var(--ink)"] { stroke: var(--ink); }
+  #screen-cellar .cellar-empty-title, #screen-cellar .cellar-empty-text,
+  #screen-cellar .search-empty, #screen-cellar .group-label { color: #EDE6DA; }
 
   /* ── ROLLIN' SEARCH ──────────────────────────────────
      The search button rolls right like a ball, unrolling the search bar
