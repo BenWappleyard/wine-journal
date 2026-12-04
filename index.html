@@ -1147,36 +1147,7 @@
   #search-input::-webkit-search-cancel-button,
   #search-input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
 
-  .search-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 20px;
-  }
-  .search-chip {
-    padding: 9px 16px;
-    border-radius: 100px;
-    border: 1px solid var(--hairline);
-    background: var(--surface);
-    font-family: "Barlow Semi Condensed", system-ui, sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .search-recent {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 13px 2px;
-    border: none;
-    border-bottom: 1px solid var(--hairline);
-    background: none;
-    font-family: "Barlow Semi Condensed", system-ui, sans-serif;
-    font-size: 16px;
-    color: var(--ink);
-    cursor: pointer;
-  }
+
   .search-empty {
     padding: 48px 8px 0;
     text-align: center;
@@ -3590,7 +3561,6 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   const searchView    = document.getElementById('search-view');
   const searchResults = document.getElementById('search-results');
   const floatControls = cellarScreen.querySelector('.float-controls');
-  const RECENT_KEY = 'wj-recent-searches';
 
   // Lower-case and drop accents, so "cremant" finds "Crémant"
   const fold = v => (v == null ? '' : String(v)).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -3623,42 +3593,10 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     return total;
   }
 
-  function getRecent() {
-    try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch (e) { return []; }
-  }
-  function addRecent(q) {
-    q = (q || '').trim();
-    if (!q) return;
-    const list = [q, ...getRecent().filter(r => fold(r) !== fold(q))].slice(0, 6);
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list)); } catch (e) {}
-  }
-
   function renderSearchStart() {
     if (!cellar.length) {
       searchResults.append(el('div', 'search-empty', 'Nothing to search yet. Wines you add will show up here.'));
       return;
-    }
-    const types = WINE_TYPES.filter(t => cellar.some(w => w.type === t));
-    if (types.length) {
-      searchResults.append(el('div', 'group-label', 'Quick filters'));
-      const chips = el('div', 'search-chips');
-      types.forEach(t => {
-        const chip = el('button', 'search-chip', t);
-        chip.type = 'button';
-        chip.dataset.q = t;
-        chips.append(chip);
-      });
-      searchResults.append(chips);
-    }
-    const recent = getRecent();
-    if (recent.length) {
-      searchResults.append(el('div', 'group-label', 'Recent'));
-      recent.forEach(r => {
-        const row = el('button', 'search-recent', r);
-        row.type = 'button';
-        row.dataset.q = r;
-        searchResults.append(row);
-      });
     }
   }
 
@@ -3832,7 +3770,6 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   // Search key on the keyboard: hide the keyboard, stay on the results
   searchForm.addEventListener('submit', e => {
     e.preventDefault();
-    addRecent(searchInput.value);
     hideKeyboard();
   });
 
@@ -3841,16 +3778,8 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   searchView.addEventListener('scroll', hideKeyboard, { passive: true });
 
   searchResults.addEventListener('click', e => {
-    const pick = e.target.closest('[data-q]');
-    if (pick) {
-      searchInput.value = pick.dataset.q;
-      runSearch();
-      searchView.scrollTop = 0;
-      return;
-    }
     const card = e.target.closest('.wine-card');
     if (card) {
-      addRecent(searchInput.value);
       openDetail(card.dataset.id, card);   // Back returns here, still searching
     }
   });
