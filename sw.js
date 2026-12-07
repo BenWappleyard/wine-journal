@@ -1,4 +1,4 @@
-const CACHE = 'wine-journal-v85';
+const CACHE = 'wine-journal-v86';
 const ASSETS = [
   '.',
   'index.html',
@@ -10,6 +10,8 @@ const ASSETS = [
   'tag-texture.png',
   'icon-vintage.png',
   'icon-grape.png',
+  'icon-grape-white.png',
+  'icon-grape-red.png',
 ];
 
 self.addEventListener('install', e => {
