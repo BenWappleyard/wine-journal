@@ -2364,7 +2364,7 @@
     // Drop web shots that today's stricter rules wouldn't have chosen
     for (const w of cellar) {
       if (w.imageUrl && !canUseWebShot(w)) {
-        w.imageUrl = w.imagePage = w.imageSite = '';
+        w.imageUrl = w.imagePage = w.imageSite = w.imageTidy = '';
         w.imageChecked = true;
         try { await dbPut(w); } catch (e) {}
       }
@@ -2902,7 +2902,7 @@
     }
     // Different wine than the one the bottle shot was found for: search again
     if (imageQuery(rec) !== imageQuery(draft)) {
-      rec.imageUrl = rec.imagePage = rec.imageSite = '';
+      rec.imageUrl = rec.imagePage = rec.imageSite = rec.imageTidy = '';
       rec.imageChecked = false;
       rec.detailsChecked = false;
       if (rec.labelMatched) rec.labelMatched = false;   // you corrected what Claude read
@@ -3497,6 +3497,99 @@
     });
   }
 
+  // ── TIDY BOTTLE SHOTS ────────────────────────────────
+  // Shops frame bottles differently (a tall bottle filling the picture, or a small
+  // one in a big white square). Trim the empty space, then stand every bottle at the
+  // same height in the same frame, and keep that copy with the wine.
+  const TIDY_W = 300, TIDY_H = 720, TIDY_PAD = 12;
+
+  function loadCorsImage(src) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
+      const timer = setTimeout(() => resolve(null), 20000);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    });
+  }
+
+  async function tidyBottle(url) {
+    // The shop's own picture if it lets us read it; otherwise via a free image service that does
+    let img = await loadCorsImage(url);
+    if (!img) img = await loadCorsImage('https://images.weserv.nl/?url=' + encodeURIComponent(url) + '&w=1000&h=1000&fit=inside&output=png');
+    if (!img) return null;
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    const k = Math.min(1, 1000 / Math.max(w0, h0));
+    const W = Math.max(1, Math.round(w0 * k)), H = Math.max(1, Math.round(h0 * k));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);       // see-through counts as white
+    ctx.drawImage(img, 0, 0, W, H);
+    let d;
+    try { d = ctx.getImageData(0, 0, W, H); } catch (e) { freeCanvas(c); return null; }
+    const px = d.data;
+    // The background is whatever colour the corners are (white, or a shop's pale grey)
+    const corner = (x, y) => { const i = (y * W + x) * 4; return [px[i], px[i + 1], px[i + 2]]; };
+    const cs = [corner(1, 1), corner(W - 2, 1), corner(1, H - 2), corner(W - 2, H - 2)];
+    const bg = [0, 1, 2].map(j => cs.reduce((a, c2) => a + c2[j], 0) / 4);
+    const isBg = i => Math.abs(px[i] - bg[0]) < 22 && Math.abs(px[i + 1] - bg[1]) < 22 && Math.abs(px[i + 2] - bg[2]) < 22;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (isBg(i)) { px[i] = px[i + 1] = px[i + 2] = 255; continue; }   // background → pure white
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (x1 < 0 || bh < H * 0.2 || bh / bw < 1.2) { freeCanvas(c); return null; }   // no clear bottle found
+    ctx.putImageData(d, 0, 0);
+    // Stand it in the standard frame, same height every time
+    const out = document.createElement('canvas'); out.width = TIDY_W; out.height = TIDY_H;
+    const o = out.getContext('2d');
+    o.fillStyle = '#fff'; o.fillRect(0, 0, TIDY_W, TIDY_H);
+    const sc = Math.min((TIDY_W - TIDY_PAD * 2) / bw, (TIDY_H - TIDY_PAD * 2) / bh);
+    const dw = bw * sc, dh = bh * sc;
+    o.imageSmoothingQuality = 'high';
+    o.drawImage(c, x0, y0, bw, bh, (TIDY_W - dw) / 2, (TIDY_H - dh) / 2, dw, dh);
+    const result = out.toDataURL('image/jpeg', 0.86);
+    freeCanvas(c); freeCanvas(out);
+    return result;
+  }
+
+  // Tidy one wine's bottle shot (once), then show it wherever that wine is on screen
+  const tidyJobs = new Set();
+  async function tidyFor(id) {
+    const find = () => (draft && draft.id === id ? draft : null);
+    const rec0 = cellar.find(x => x.id === id) || find();
+    if (!rec0 || !rec0.imageUrl || rec0.imageTidy || rec0.tidyFor === rec0.imageUrl || tidyJobs.has(id)) return;
+    const url = rec0.imageUrl;
+    tidyJobs.add(id);
+    let tidy = null;
+    try { tidy = await tidyBottle(cleanImageUrl(url)); } catch (e) {}
+    tidyJobs.delete(id);
+    for (const target of [find(), cellar.find(x => x.id === id)]) {
+      if (!target || target.imageUrl !== url) continue;
+      target.tidyFor = url;                 // tried for this picture (so a failure isn't retried every launch)
+      if (tidy) target.imageTidy = tidy;
+    }
+    const rec = cellar.find(x => x.id === id);
+    if (rec && rec.imageUrl === url) {
+      try { await dbPut(rec); } catch (e) {}
+      if (tidy) { renderCellar(); if (detailId === id) fillDetail(rec); }
+    }
+    if (tidy && draft && draft.id === id) {
+      if (current === 'match') setWineImage(document.getElementById('match-photo'), draft, { photo: matchPhoto });
+      if (current === 'tasting') setWineImage(document.getElementById('strip-photo'), draft);
+    }
+  }
+
+  async function tidyAll() {
+    for (const w of cellar.filter(w => w.imageUrl && !w.imageTidy && w.tidyFor !== w.imageUrl)) await tidyFor(w.id);
+  }
+
   function setWineImage(img, w, opts = {}) {
     const own = opts.photo || w.thumb;
     img.referrerPolicy = 'no-referrer';
@@ -3519,7 +3612,7 @@
       img.classList.remove('is-photo');
       img.hidden = false;
       img.onerror = useOwn;          // the website removed it: fall back
-      img.src = cleanImageUrl(w.imageUrl);
+      img.src = w.imageTidy || cleanImageUrl(w.imageUrl);
     } else {
       useOwn();
     }
@@ -3639,7 +3732,8 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   // Put a finished search result onto the wine being added and/or the saved wine
   async function applyImageResult(id, query, found) {
-    const update = { imageChecked: true, imageUrl: '', imagePage: '', imageSite: '', ...(found || {}) };
+    const update = { imageChecked: true, imageUrl: '', imagePage: '', imageSite: '', imageTidy: '', tidyFor: '', ...(found || {}) };
+    if (found && found.imageUrl) setTimeout(() => tidyFor(id), 0);
 
     if (draft && draft.id === id && imageQuery(draft) === query) {
       Object.assign(draft, update);
@@ -3819,6 +3913,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   async function backfillAll() {
     for (const w of cellar.filter(w => !w.detailsChecked).slice(0, 15)) await fillDetailsFor(w);
     await backfillImages();
+    await tidyAll();
   }
 
   let matchPhoto = null;   // sharper copy of your photo for the big match view (not saved)
@@ -3953,7 +4048,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     if (!photo) { showToast('Couldn’t open that photo — try another'); return; }
     rec.photoLarge = (await makeThumb(photo, 1200)) || photo;
     rec.thumb = (await makeThumb(photo, 480)) || rec.photoLarge;
-    rec.imageUrl = rec.imagePage = rec.imageSite = '';   // your chosen photo is the picture now
+    rec.imageUrl = rec.imagePage = rec.imageSite = rec.imageTidy = '';   // your chosen photo is the picture now
     rec.imageChecked = true;
     rec.labelMatched = false;                           // so a web shot never replaces it
     saveRec(rec, 'Photo updated');
@@ -3964,7 +4059,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   document.getElementById('ph-own').addEventListener('click', () => {
     closePhotoSheet();
     const rec = currentRec(); if (!rec) return;
-    rec.imageUrl = rec.imagePage = rec.imageSite = '';
+    rec.imageUrl = rec.imagePage = rec.imageSite = rec.imageTidy = '';
     rec.imageChecked = true;
     rec.labelMatched = false;
     saveRec(rec, 'Using your photo');
@@ -3973,7 +4068,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   document.getElementById('ph-remove').addEventListener('click', () => {
     closePhotoSheet();
     const rec = currentRec(); if (!rec) return;
-    rec.imageUrl = rec.imagePage = rec.imageSite = '';
+    rec.imageUrl = rec.imagePage = rec.imageSite = rec.imageTidy = '';
     delete rec.thumb; delete rec.photoLarge;
     rec.imageChecked = true;
     saveRec(rec, 'Picture removed');
