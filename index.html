@@ -558,6 +558,7 @@
   .tag-icon { display: inline-flex; align-items: center; gap: 6px; padding-left: 8px !important; }
   .tag-icon svg { width: 20px; height: 20px; flex-shrink: 0; }
   .tag-img { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; margin: -4px 0; }
+  .tag-flag { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(43, 38, 34, 0.12); }
   .tag {
     background: var(--ground);
     border-radius: 20px;
@@ -2709,6 +2710,8 @@
 
   // Icons beside the year, colour, grape and country on the wine page
   const WINE_COLOURS = { Red: '#7C1D2A', White: '#D9B54A', 'Rosé': '#E08E9A', Orange: '#C9772E', Sparkling: '#E6CF7A', Sweet: '#C98A2E', Fortified: '#5A1A1E' };
+  // Country flags (flag-icons, MIT licence)
+  const FLAGS = {"France": "fr", "Italy": "it", "Spain": "es", "Portugal": "pt", "Germany": "de", "Austria": "at", "Switzerland": "ch", "Hungary": "hu", "Greece": "gr", "Slovenia": "si", "Croatia": "hr", "Georgia": "ge", "Romania": "ro", "Bulgaria": "bg", "Czech Republic": "cz", "Czechia": "cz", "Slovakia": "sk", "Moldova": "md", "Serbia": "rs", "North Macedonia": "mk", "Armenia": "am", "Turkey": "tr", "Lebanon": "lb", "Israel": "il", "Cyprus": "cy", "Malta": "mt", "Luxembourg": "lu", "Belgium": "be", "Netherlands": "nl", "England": "gb-eng", "Wales": "gb-wls", "Scotland": "gb-sct", "United Kingdom": "gb", "UK": "gb", "Ireland": "ie", "Denmark": "dk", "Sweden": "se", "Ukraine": "ua", "Poland": "pl", "USA": "us", "United States": "us", "United States of America": "us", "Canada": "ca", "Mexico": "mx", "Chile": "cl", "Argentina": "ar", "Uruguay": "uy", "Brazil": "br", "Peru": "pe", "Bolivia": "bo", "South Africa": "za", "Australia": "au", "New Zealand": "nz", "China": "cn", "Japan": "jp", "India": "in", "Morocco": "ma", "Tunisia": "tn", "Algeria": "dz"};
   function detailIcon(kind, w) {
     if (kind === 'vintage') return '<img class="tag-img" src="icon-vintage.png?v=1" alt="" aria-hidden="true">';
     // White and red wines: your grape bunches. Other styles keep the glass in their colour.
@@ -2716,6 +2719,8 @@
       return '<img class="tag-img" src="icon-grape-' + (w.type === 'Red' ? 'red' : 'white') + '.png?v=1" alt="" aria-hidden="true">';
     if (kind === 'colour') return '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l-.4 4.2A3.6 3.6 0 0 1 10 10.5a3.6 3.6 0 0 1-3.6-3.3z"/><path d="M6.5 6.2h7l-.2 1.2A3.3 3.3 0 0 1 10 10a3.3 3.3 0 0 1-3.3-2.6z" fill="FILL" stroke="none"/><path d="M10 10.5V16M7 16.8h6"/></svg>'.replace('FILL', WINE_COLOURS[w.type] || 'transparent');
     if (kind === 'grape') return '<img class="tag-img" src="icon-grape.png?v=1" alt="" aria-hidden="true">';
+    const flag = FLAGS[(w.country || '').trim()] || FLAGS[Object.keys(FLAGS).find(k => k.toLowerCase() === (w.country || '').trim().toLowerCase())];
+    if (flag) return '<img class="tag-flag" src="flags/' + flag + '.svg" alt="" aria-hidden="true">';
     return '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13"/><path d="M10 3.5c1.9 2 2.8 4.1 2.8 6.5s-.9 4.5-2.8 6.5c-1.9-2-2.8-4.1-2.8-6.5s.9-4.5 2.8-6.5z"/></svg>';
   }
 
