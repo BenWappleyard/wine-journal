@@ -1649,25 +1649,43 @@
   @media (prefers-reduced-motion: reduce) { #screen-cellar::before { animation: none; } }
 
   /* Cards let a little of the stone through */
-  /* Each wine is a cellar tag: clipped corners on the hanging end, a brass-ringed
-     hole, card stock a shade warmer than paper, frosted lightly over the stone. */
+  /* Each wine is a cellar tag: canvas-textured card with a clipped hanging end,
+     a brass eyelet, a thin twine string, and a dab of wax on the far corner. */
+  .tag-body, .tag-string, .tag-wax { display: none; }
   #screen-cellar .wine-card {
-    position: relative;
-    background: rgba(247, 241, 230, 0.82);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-    border-radius: 0;
-    clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
-    padding: 14px 18px 14px 44px;
+    position: relative; isolation: isolate;
+    background: none; border-radius: 0; overflow: visible;
+    padding: 14px 22px 14px 46px;
     margin-bottom: 12px;
+  }
+  #screen-cellar .tag-body {
+    display: block; position: absolute; inset: 0; z-index: -1;
+    clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 18px), 0 18px);
+    background: url("tag-texture.png?v=2") 0 0 / 256px 256px, rgba(244, 236, 220, 0.86);
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   }
   #screen-cellar .wine-card::before {          /* the hole, with its brass eyelet */
     content: ""; position: absolute; left: 13px; top: 50%; width: 18px; height: 18px; margin-top: -9px;
-    border-radius: 50%;
+    border-radius: 50%; z-index: 1;
     background:
-      radial-gradient(circle, #C9C1B4 0 4.5px, rgba(0,0,0,0.18) 5px, transparent 5.6px),
-      radial-gradient(circle, transparent 0 6.4px, #B8915F 6.8px, #D9B784 7.8px, #9C7748 8.8px, transparent 9.2px);
+      radial-gradient(circle, #B9B0A2 0 4.5px, rgba(0,0,0,0.2) 5px, transparent 5.6px),
+      radial-gradient(circle, transparent 0 6.4px, #A98450 6.8px, #DDBC88 7.8px, #8E6B3F 8.8px, transparent 9.2px);
   }
+  #screen-cellar .tag-string {                  /* twine through the eyelet, trailing off the edge */
+    display: block; position: absolute; left: -8px; top: 50%; margin-top: -32px; z-index: 2; pointer-events: none;
+    filter: drop-shadow(0 1px 0.5px rgba(40, 30, 20, 0.25));
+  }
+  #screen-cellar .tag-wax {
+    display: block; position: absolute; top: 0; right: 0; z-index: 1; pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgba(40, 15, 15, 0.22));
+    opacity: 0.92;
+  }
+  .wax-red   { --wax: #7C1D2A; }
+  .wax-white { --wax: #B98A35; }
+  .wax-rose  { --wax: #B9707C; }
+  .wax-gold  { --wax: #C5A14E; }
+  .wax-amber { --wax: #B0702E; }
+  .wax-port  { --wax: #5A1A1E; }
   #screen-cellar .wine-thumb { background: transparent; }
   .wine-vintage {
     font-size: 13px; font-weight: 600; color: var(--ink);
@@ -2671,8 +2689,20 @@
       ? el('span', 'wine-score', formatRating(w.rating))
       : el('span', 'wine-score-empty', '—');
 
-    card.append(thumb, info, score);
+    // Cellar-tag pieces: the tag itself, its string, and a dab of wax on the far end
+    const tagBody = el('span', 'tag-body');
+    const tagString = el('span', 'tag-string');
+    tagString.innerHTML = '<svg width="44" height="64" viewBox="0 0 44 64" fill="none"><path d="M30 32 C24 30 14 31 6 38 C2 42 -2 50 -6 64" stroke="#9A8664" stroke-width="1.3" stroke-linecap="round"/><path d="M30 32 C24 30 14 31 6 38 C2 42 -2 50 -6 64" stroke="#E6D8BC" stroke-width=".5" stroke-dasharray="1.5 2.5" stroke-linecap="round" opacity=".7"/><path d="M30 32 c-3 -4 -9 -5 -13 -3" stroke="#9A8664" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg>';
+    const wax = el('span', 'tag-wax ' + waxClass(w));
+    wax.innerHTML = '<svg width="30" height="34" viewBox="0 0 30 34"><path d="M30 0 V22 c0 2.5-1.4 4-3 4 s-2.4-1.5-2.4-4 c0-3.4-1-5-2.8-5 s-2.2 2.6-2.5 5.4 c-.3 2.4-1.2 3.4-2.4 3.4 s-2-1.2-2.2-3.8 C14.3 17 12 14 8.4 12.6 C4.4 11 1.6 8.4.9 5 C.5 2.8 1.3 1 2.6 0z" fill="var(--wax)"/><path d="M12 3.5 c5-.6 10 .2 14 2.6 c-4.2-1-8.6-1.3-13-.7z" fill="#fff" opacity=".28"/><ellipse cx="27.2" cy="23.3" rx=".9" ry="1.3" fill="#fff" opacity=".25"/></svg>';
+    card.append(tagBody, tagString, wax, thumb, info, score);
     return card;
+  }
+
+  // Wax colour follows the wine
+  function waxClass(w) {
+    return { Red: 'wax-red', White: 'wax-white', 'Rosé': 'wax-rose', Sparkling: 'wax-gold', Orange: 'wax-amber',
+             Sweet: 'wax-amber', Fortified: 'wax-port' }[w.type] || 'wax-red';
   }
 
   // ── MONTH LABEL WHILE SCROLLING ──────────────────────
