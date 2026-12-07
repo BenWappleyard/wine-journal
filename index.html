@@ -3331,6 +3331,47 @@
   // ── CLEAN BOTTLE SHOTS FROM THE WEB ──────────────────
   // Order of preference everywhere: web bottle shot → your own photo → nothing.
 
+  // Some shops serve a see-through PNG bottle converted to JPEG, which turns the
+  // see-through background solid black (e.g. SAQ's "…png?format=jpeg&canvas=…").
+  // Ask for the original PNG instead.
+  function cleanImageUrl(url) {
+    try {
+      const u = new URL(url);
+      const fmt = (u.searchParams.get('format') || '').toLowerCase();
+      if (/\.(png|webp|gif)$/i.test(u.pathname) && /^jpe?g$/.test(fmt)) {
+        u.searchParams.delete('format');
+        u.searchParams.delete('canvas');
+        u.searchParams.delete('background');
+      }
+      return u.toString();
+    } catch (e) { return url; }
+  }
+
+  // Where the shop allows it, look at the pixels: a mostly black picture is no use
+  function looksBlack(url) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
+      const timer = setTimeout(() => resolve(false), 10000);
+      img.onload = () => {
+        clearTimeout(timer);
+        try {
+          const c = document.createElement('canvas'); c.width = c.height = 32;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 32, 32);   // see-through counts as white
+          ctx.drawImage(img, 0, 0, 32, 32);
+          const d = ctx.getImageData(0, 0, 32, 32).data;
+          let dark = 0;
+          for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 60) dark++;
+          resolve(dark / (d.length / 4) > 0.6);
+        } catch (e) { resolve(false); }   // shop doesn't allow a look: can't tell
+      };
+      img.onerror = () => { clearTimeout(timer); resolve(false); };
+      img.src = url;
+    });
+  }
+
   function setWineImage(img, w, opts = {}) {
     const own = opts.photo || w.thumb;
     img.referrerPolicy = 'no-referrer';
@@ -3353,7 +3394,7 @@
       img.classList.remove('is-photo');
       img.hidden = false;
       img.onerror = useOwn;          // the website removed it: fall back
-      img.src = w.imageUrl;
+      img.src = cleanImageUrl(w.imageUrl);
     } else {
       useOwn();
     }
@@ -3458,8 +3499,8 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
       catch (e) { lastErr = e; if (e.status !== 404) break; }
     }
     if (lastErr) throw lastErr;
-    const url = answer && typeof answer.image_url === 'string' ? answer.image_url.trim() : '';
-    if (!url || !(await verifyImage(url))) return null;
+    const url = answer && typeof answer.image_url === 'string' ? cleanImageUrl(answer.image_url.trim()) : '';
+    if (!url || !(await verifyImage(url)) || (await looksBlack(url))) return null;
     return {
       imageUrl: url,
       imagePage: typeof answer.page_url === 'string' ? answer.page_url : '',
