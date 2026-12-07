@@ -3720,7 +3720,7 @@
   // one in a big white square). Trim the empty space, then stand every bottle at the
   // same height in the same frame, and keep that copy with the wine.
   const TIDY_W = 750, TIDY_H = 1800, TIDY_PAD = 30;   // sharp enough for the full-screen view
-  const TIDY_VERSION = 2;
+  const TIDY_VERSION = 3;   // 3: see-through background
 
   function loadCorsImage(src) {
     return new Promise(resolve => {
@@ -3754,11 +3754,22 @@
     const cs = [corner(1, 1), corner(W - 2, 1), corner(1, H - 2), corner(W - 2, H - 2)];
     const bg = [0, 1, 2].map(j => cs.reduce((a, c2) => a + c2[j], 0) / 4);
     const isBg = i => Math.abs(px[i] - bg[0]) < 22 && Math.abs(px[i + 1] - bg[1]) < 22 && Math.abs(px[i + 2] - bg[2]) < 22;
+    // Background = background-coloured pixels joined to the picture's edge (so a white
+    // label in the middle of the bottle stays). Flood in from the edges.
+    const seen = new Uint8Array(W * H), stack = [];
+    const push = (x, y) => { const k = y * W + x; if (!seen[k] && isBg(k * 4)) { seen[k] = 1; stack.push(k); } };
+    for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); }
+    for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
+    while (stack.length) {
+      const k = stack.pop(), x = k % W, y = (k / W) | 0;
+      if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y);
+      if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1);
+    }
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4;
-        if (isBg(i)) { px[i] = px[i + 1] = px[i + 2] = 255; continue; }   // background → pure white
+        const k = y * W + x;
+        if (seen[k]) { px[k * 4 + 3] = 0; continue; }                    // background → see-through
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       }
     }
@@ -3768,12 +3779,11 @@
     // Stand it in the standard frame, same height every time
     const out = document.createElement('canvas'); out.width = TIDY_W; out.height = TIDY_H;
     const o = out.getContext('2d');
-    o.fillStyle = '#fff'; o.fillRect(0, 0, TIDY_W, TIDY_H);
     const sc = Math.min((TIDY_W - TIDY_PAD * 2) / bw, (TIDY_H - TIDY_PAD * 2) / bh);
     const dw = bw * sc, dh = bh * sc;
     o.imageSmoothingQuality = 'high';
     o.drawImage(c, x0, y0, bw, bh, (TIDY_W - dw) / 2, (TIDY_H - dh) / 2, dw, dh);
-    const result = out.toDataURL('image/jpeg', 0.9);
+    const result = out.toDataURL('image/png');
     freeCanvas(c); freeCanvas(out);
     return result;
   }
