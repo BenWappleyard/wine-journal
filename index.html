@@ -2269,6 +2269,7 @@
       from.offsetWidth;
       from.style.transition = from.style.zIndex = '';
       target.style.zIndex = '';
+      if (typeof resetPageShift === 'function') resetPageShift();
     }, 360);
 
     current = to;
@@ -4309,6 +4310,13 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
+    // The iPhone can also nudge whole screens and pop-up sheets (which never scroll
+    // on purpose) to make room for the keyboard. Put those back too, or taps land
+    // on the field above or below the one you can see.
+    document.querySelectorAll('.screen, .sheet-backdrop').forEach(el => {
+      if (el.scrollTop) el.scrollTop = 0;
+      if (el.scrollLeft) el.scrollLeft = 0;
+    });
   }
   document.addEventListener('focusout', () => {
     // after the keyboard's closing animation
