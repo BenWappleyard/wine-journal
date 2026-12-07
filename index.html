@@ -1679,6 +1679,38 @@
     .btn-search, .btn-search .roll, .search-pill { transition-duration: 0.01s !important; }
   }
 
+  /* ── ICON BUTTON TOUCH: a quick swell and a candle's glow ──
+     Pressing no longer shrinks the button: it swells a touch (a separate "scale",
+     so it rides on top of the rolling search's own movement) and warms from within,
+     like a candle catching, then settles back. */
+  .icon-btn.glass:active { transform: none; opacity: 1; }
+  #screen-cellar.searching .btn-search.icon-btn:active { transform: translateX(var(--roll)); }
+  .icon-btn { position: relative; }
+  .icon-btn::before {
+    content: ""; position: absolute; inset: -18px; border-radius: 50%; z-index: -1;
+    pointer-events: none; opacity: 0;
+    background: radial-gradient(circle,
+      rgba(255, 214, 150, 0.62) 0%, rgba(255, 184, 105, 0.32) 34%, rgba(255, 170, 90, 0.10) 54%, rgba(255, 170, 90, 0) 70%);
+  }
+  .icon-btn.lit { animation: btnSwell 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .icon-btn.lit::before { animation: candle 1.1s ease-out forwards; }
+  @keyframes btnSwell {
+    0%   { scale: 1; }
+    35%  { scale: 1.09; }
+    100% { scale: 1; }
+  }
+  @keyframes candle {                  /* catches, flickers once or twice, gently fades */
+    0%   { opacity: 0;    transform: scale(0.7); }
+    12%  { opacity: 1;    transform: scale(1); }
+    24%  { opacity: 0.78; }
+    34%  { opacity: 0.95; }
+    48%  { opacity: 0.82; transform: scale(1.04); }
+    100% { opacity: 0;    transform: scale(1.12); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .icon-btn.lit, .icon-btn.lit::before { animation: none; }
+  }
+
   /* ── BOTTLE SHOT SEARCH STATUS ───────────────────── */
   .img-status {
     min-height: 18px; margin: 6px 16px 8px; text-align: center;
@@ -2280,6 +2312,34 @@
     sheet.addEventListener('click', e => { if (sheet._justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   document.querySelectorAll('.sheet-backdrop').forEach(makeDraggable);
+
+  // ── TOUCH FEEDBACK ON ICON BUTTONS ─────────────────
+  // A small tap you can feel. iPhones don't let web apps vibrate directly, but
+  // flicking one of Safari's on/off switches gives the system's own light tap.
+  const hapticSwitch = Object.assign(document.createElement('input'), { type: 'checkbox', id: 'haptic-switch', tabIndex: -1 });
+  hapticSwitch.setAttribute('switch', '');
+  hapticSwitch.setAttribute('aria-hidden', 'true');
+  const hapticLabel = Object.assign(document.createElement('label'), { htmlFor: 'haptic-switch' });
+  hapticLabel.setAttribute('aria-hidden', 'true');
+  for (const el of [hapticSwitch, hapticLabel]) {
+    el.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+    document.body.appendChild(el);
+  }
+  function hapticTap() {
+    if (navigator.vibrate) { try { navigator.vibrate(8); return; } catch (e) {} }
+    try { hapticLabel.click(); } catch (e) {}
+  }
+
+  document.addEventListener('pointerdown', e => {
+    const btn = e.target.closest('.icon-btn');
+    if (!btn || btn.disabled) return;
+    hapticTap();
+    btn.classList.remove('lit');
+    void btn.offsetWidth;               // restart if tapped again quickly
+    btn.classList.add('lit');
+    clearTimeout(btn._litTimer);
+    btn._litTimer = setTimeout(() => btn.classList.remove('lit'), 1150);
+  }, { passive: true });
 
   // ── NAV HELPERS ─────────────────────────────────────
   const screens = {
