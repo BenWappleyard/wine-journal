@@ -1769,8 +1769,6 @@
   <div class="camera-bg">
     <video id="camera-feed" class="camera-feed" playsinline muted autoplay></video>
   </div>
-  <!-- Fallback when live camera isn't allowed: opens the phone's own camera -->
-  <input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
 
   <!-- Status bar -->
   <div class="status-bar" style="background: transparent; position: absolute; top: 0; left: 0; right: 0; z-index: 20;">
@@ -2120,6 +2118,28 @@
     <p id="key-status" class="sheet-text"></p>
     <button id="btn-change-key" class="btn-secondary" type="button">Change API key</button>
   </div>
+</div>
+
+<!-- Add wine: the iPhone's own camera, your photos, or type it -->
+<div id="add-sheet" class="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-label="Add wine">
+    <button id="add-photo" class="btn-primary" type="button">Take a photo of the label</button>
+    <button id="add-library" class="btn-secondary" type="button">Choose from your photos</button>
+    <button id="add-type" class="btn-secondary" type="button">Type it in</button>
+  </div>
+</div>
+<input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
+<input id="library-file" type="file" accept="image/*" hidden>
+
+<!-- Look a wine up from a few typed words -->
+<div id="lookup-sheet" class="sheet-backdrop" hidden>
+  <form id="lookup-form" class="sheet" autocomplete="off">
+    <div class="sheet-title">Which wine is it?</div>
+    <p id="lookup-msg" class="sheet-text">Type what you can read on the label — the producer and the wine’s name are usually enough.</p>
+    <input id="lookup-input" class="sheet-input" type="text" placeholder="e.g. Mann Rosenberg Pinot Gris 2021" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button class="btn-primary" type="submit">Look it up</button>
+    <button id="lookup-manual" class="btn-secondary" type="button">Fill in the details myself</button>
+  </form>
 </div>
 
 <!-- API key sheet: asked once, stored only on this phone -->
@@ -2981,10 +3001,64 @@
     }, 150);
   }
 
-  document.getElementById('btn-camera').addEventListener('click', () => {
-    navigate('camera');
-    startCamera();
+  // ── ADD WINE: iPhone camera, photo library, or typed lookup ──
+  const addSheet = document.getElementById('add-sheet');
+  const libraryFile = document.getElementById('library-file');
+  const closeAdd = () => { addSheet.hidden = true; };
+  document.getElementById('btn-camera').addEventListener('click', () => { addSheet.hidden = false; });
+  addSheet.addEventListener('click', e => { if (e.target === addSheet) closeAdd(); });
+  document.getElementById('add-photo').addEventListener('click', () => {
+    closeAdd(); cameraFile.value = ''; cameraFile.click();
   });
+  document.getElementById('add-library').addEventListener('click', () => {
+    closeAdd(); libraryFile.value = ''; libraryFile.click();
+  });
+  document.getElementById('add-type').addEventListener('click', () => {
+    closeAdd(); openLookup(null);
+  });
+
+  // Turn a picked/taken photo into a sensible-size JPEG, and refuse blank ones
+  function loadPhotoFile(file) {
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(isBlankPhoto(c) ? 'blank' : c.toDataURL('image/jpeg', 0.9));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  }
+
+  // A photo that is almost entirely black (or one flat colour) can't show a label
+  function isBlankPhoto(canvas) {
+    const s = document.createElement('canvas'); s.width = s.height = 32;
+    const ctx = s.getContext('2d');
+    ctx.drawImage(canvas, 0, 0, 32, 32);
+    const d = ctx.getImageData(0, 0, 32, 32).data;
+    let sum = 0, sum2 = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      sum += l; sum2 += l * l; n++;
+    }
+    const mean = sum / n, sd = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+    return mean < 14 || sd < 3;
+  }
+
+  async function handlePicked(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const photo = await loadPhotoFile(file);
+    if (photo === 'blank') { showToast('That photo came out black — try again'); return; }
+    if (!photo) { showToast('Couldn’t open that photo — try another'); return; }
+    usePhoto(photo);
+  }
 
   document.getElementById('camera-close').addEventListener('click', () => {
     stopCamera();
@@ -3003,13 +3077,8 @@
     usePhoto(photo);
   });
 
-  cameraFile.addEventListener('change', () => {
-    const file = cameraFile.files && cameraFile.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => usePhoto(reader.result);
-    reader.readAsDataURL(file);
-  });
+  cameraFile.addEventListener('change', () => handlePicked(cameraFile));
+  libraryFile.addEventListener('change', () => handlePicked(libraryFile));
 
   // Turn the camera off if the app goes into the background
   document.addEventListener('visibilitychange', () => {
@@ -3139,18 +3208,100 @@
     return use.input;
   }
 
-  async function identifyWine(photoDataUrl, key) {
-    const base64 = photoDataUrl.split(',')[1];
+  // A first quick read of the label
+  async function quickRead(base64, key) {
     let lastErr;
     for (const model of MODELS) {
-      try {
-        return await callClaude(key, model, base64);
-      } catch (e) {
-        lastErr = e;
-        if (e.status !== 404) throw e;   // only a missing model is worth retrying
-      }
+      try { return await callClaude(key, model, base64); }
+      catch (e) { lastErr = e; if (e.status !== 404) throw e; }   // only a missing model is worth retrying
     }
     throw lastErr;
+  }
+
+  const sureEnough = r => r && r.identified && r.name && r.producer && r.confidence !== 'low';
+
+  // The stronger model, allowed to search the web, pins down the exact wine.
+  // Works from a photo, from typed words, or both.
+  const LOOKUP_MODELS = ['claude-sonnet-5-5', 'claude-haiku-5-5'];
+  async function lookUpWine(key, { base64, words, hint }) {
+    const year = new Date().getFullYear();
+    const parts = [];
+    if (base64) parts.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } });
+    let text = 'Identify this wine for a personal wine journal.\n';
+    if (base64) text += 'The photo shows the bottle or its label. Read every word you can: producer, cuvée, appellation, region, grape, vintage.\n';
+    if (words) text += 'The drinker typed: "' + words.replace(/"/g, "'") + '".\n';
+    if (hint && (hint.name || hint.producer)) text += 'A first quick read suggested: ' + JSON.stringify(hint) + ' (it may be wrong).\n';
+    text += 'Use web search to find the exact wine — search the producer and cuvée as they appear, and check a merchant or producer page. '
+      + 'Small and lesser-known producers are expected; do not give up just because the wine is obscure. '
+      + 'Then call record_wine with what you found. Only set identified to false if, after searching, you still cannot tell which wine it is. '
+      + 'Estimate the drinking window; this year is ' + year + '.';
+    parts.push({ type: 'text', text });
+    const messages = [{ role: 'user', content: parts }];
+    let lastErr;
+    for (const model of LOOKUP_MODELS) {
+      try { return await lookUpWith(key, model, messages.slice()); }
+      catch (e) { lastErr = e; if (e.status !== 404) throw e; }
+    }
+    throw lastErr;
+  }
+
+  async function lookUpWith(key, model, messages) {
+    for (let round = 0; round < 5; round++) {
+      const last = round === 4;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 90000);
+      let res;
+      try {
+        res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': key,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 2000,
+            tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 4 }, IDENTIFY_TOOL],
+            tool_choice: last ? { type: 'tool', name: 'record_wine' } : { type: 'auto' },
+            messages,
+          }),
+        });
+      } finally { clearTimeout(timer); }
+      if (!res.ok) {
+        let msg = '';
+        try { msg = (await res.json()).error.message; } catch (e) {}
+        throw new ApiError(res.status, msg);
+      }
+      const data = await res.json();
+      const use = (data.content || []).find(b => b.type === 'tool_use' && b.name === 'record_wine');
+      if (use) return use.input;
+      messages.push({ role: 'assistant', content: data.content });
+      if (data.stop_reason !== 'pause_turn') {
+        messages.push({ role: 'user', content: 'Now record the wine with record_wine.' });
+        round = 3;   // next round forces the answer
+      }
+    }
+    return { identified: false };
+  }
+
+  async function identifyWine(photoDataUrl, key) {
+    const base64 = photoDataUrl.split(',')[1];
+    let first = null;
+    try { first = await quickRead(base64, key); }
+    catch (e) { if (e.status === 401 || e.status === 403 || e.status === 400) throw e; }
+    if (sureEnough(first)) return first;
+    setWashLabel('Looking it up');
+    const found = await lookUpWine(key, { base64, hint: first && first.identified ? first : null });
+    if (found && found.identified && found.name) return found;
+    return first && first.identified ? first : { identified: false };
+  }
+
+  function setWashLabel(t) {
+    const el = document.querySelector('#screen-wash .wash-label');
+    if (el) el.textContent = t;
   }
 
   // Small copy of the photo kept with the saved wine
@@ -3503,6 +3654,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   }
 
   async function runIdentification(photo) {
+    setWashLabel('Identifying wine');
     startWashAnimation();
     const [thumb, small, photoLarge] = await Promise.all([makeThumb(photo), shrinkPhoto(photo), makeThumb(photo, 1200)]);
     const base = { thumb, photoLarge, labelMatched: false };   // becomes true only if Claude recognises the label
@@ -3537,7 +3689,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
     const wine = { ...base, ...cleanResult(result) };
     if (!result.identified || !wine.name) {
-      return goManual(base, 'Couldn’t read the label — add the details yourself');
+      return openLookup({ base, small }, 'Couldn’t recognise the label. Type what you can read — the producer and the wine’s name are usually enough.');
     }
     wine.id = newId();
     wine.createdAt = Date.now();
@@ -3558,6 +3710,74 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   document.getElementById('btn-not-right').addEventListener('click', () => {
     const { confidence, ...wine } = draft;
     openTasting('manual', wine);
+  });
+
+  // ── LOOK A WINE UP FROM TYPED WORDS (with or without a photo) ──
+  const lookupSheet = document.getElementById('lookup-sheet');
+  const lookupInput = document.getElementById('lookup-input');
+  const lookupMsg = document.getElementById('lookup-msg');
+  const LOOKUP_TEXT = lookupMsg.textContent;
+  let lookupCtx = null;   // { base, small } when there is a photo
+
+  function openLookup(ctx, message) {
+    lookupCtx = ctx;
+    lookupMsg.textContent = message || LOOKUP_TEXT;
+    lookupInput.value = '';
+    lookupSheet.hidden = false;
+    setTimeout(() => lookupInput.focus(), 50);
+  }
+  function closeLookup() { lookupSheet.hidden = true; lookupInput.blur(); }
+
+  document.getElementById('lookup-manual').addEventListener('click', () => {
+    const ctx = lookupCtx; closeLookup();
+    goManual(ctx ? ctx.base : {});
+  });
+  lookupSheet.addEventListener('click', e => {
+    if (e.target !== lookupSheet) return;
+    const ctx = lookupCtx; closeLookup();
+    if (ctx) goManual(ctx.base);          // a photo was taken: keep it
+  });
+
+  document.getElementById('lookup-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const words = lookupInput.value.trim();
+    if (!words) { lookupInput.focus(); return; }
+    const ctx = lookupCtx || { base: { labelMatched: false }, small: null };
+    closeLookup();
+    let key = getKey();
+    if (!key) { key = await askForKey(); if (!key) return goManual({ ...ctx.base, name: words }); }
+    if (!ctx.small) { washShot.removeAttribute('src'); washShot.classList.remove('has-photo'); }
+    navigate('wash');
+    setWashLabel('Looking it up');
+    startWashAnimation();
+    const minWait = wait(1200);
+    let result = null;
+    try {
+      result = await lookUpWine(key, { base64: ctx.small ? ctx.small.split(',')[1] : null, words });
+    } catch (err) {
+      await minWait;
+      if (err.status === 401 || err.status === 403) {
+        setKey('');
+        const again = await askForKey('That key didn’t work. Check it was copied in full and paste it again.');
+        if (again) { lookupInput.value = words; lookupCtx = ctx; return document.getElementById('lookup-form').requestSubmit(); }
+        return goManual({ ...ctx.base, name: words });
+      }
+      return goManual({ ...ctx.base, name: words }, navigator.onLine === false ? 'No connection — add the details yourself' : 'Couldn’t look it up — add the details yourself');
+    }
+    await minWait;
+    stopDots();
+    const wine = { ...ctx.base, ...cleanResult(result || {}) };
+    if (!result || !result.identified || !wine.name) {
+      return openLookup(ctx, 'Still couldn’t find it. Try different words, or fill in the details yourself.');
+    }
+    wine.id = newId();
+    wine.createdAt = Date.now();
+    wine.labelMatched = true;          // confirmed by a look-up, so a web bottle shot is fine
+    draft = wine;
+    matchPhoto = ctx.small;
+    fillMatch(wine);
+    searchImageFor(wine);
+    navigate('match');
   });
 
   // "Type it instead" on the camera screen: no photo
