@@ -1547,6 +1547,27 @@
     align-items: flex-end;
   }
   .sheet-backdrop[hidden] { display: none; }
+  /* Drawer motion: the backdrop fades, the drawer glides up with a soft settle */
+  .sheet-backdrop { background: rgba(20, 22, 23, 0); transition: background 0.32s ease; }
+  .sheet-backdrop.open { background: rgba(20, 22, 23, 0.45); }
+  .sheet-backdrop .sheet {
+    transform: translateY(105%);
+    transition: transform 0.34s cubic-bezier(0.4, 0, 1, 1);          /* closing: quick, falls away */
+    will-change: transform;
+    touch-action: none;
+  }
+  .sheet-backdrop.open .sheet {
+    transform: translateY(0);
+    transition: transform 0.52s cubic-bezier(0.22, 1.12, 0.36, 1);   /* opening: glides up, settles */
+  }
+  .sheet-backdrop .sheet.dragging { transition: none !important; }
+  .sheet-backdrop .sheet::before {                                    /* grab handle */
+    content: ""; align-self: center; width: 36px; height: 5px; border-radius: 3px;
+    background: var(--hairline); margin: -12px 0 6px; flex-shrink: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet-backdrop, .sheet-backdrop .sheet, .sheet-backdrop.open .sheet { transition-duration: 0.01s !important; }
+  }
   .sheet {
     width: 100%;
     background: var(--ground);
@@ -2201,6 +2222,65 @@
 <div class="toast" id="toast">✓ Added to cellar</div>
 
 <script>
+  // ── DRAWERS (every pop-up panel slides up from the bottom) ──
+  function openSheet(el) {
+    clearTimeout(el._closeTimer);
+    el.hidden = false;
+    el.offsetWidth;                           // start from below the screen
+    requestAnimationFrame(() => el.classList.add('open'));
+  }
+  function closeSheet(el) {
+    if (el.hidden) return;
+    el.classList.remove('open');
+    const sheet = el.querySelector('.sheet');
+    if (sheet) { sheet.classList.remove('dragging'); sheet.style.transform = ''; }
+    clearTimeout(el._closeTimer);
+    el._closeTimer = setTimeout(() => { if (!el.classList.contains('open')) el.hidden = true; }, 360);
+  }
+  // Drag a drawer down to put it away (same as tapping outside it)
+  function makeDraggable(backdrop) {
+    const sheet = backdrop.querySelector('.sheet');
+    if (!sheet) return;
+    let startY = 0, lastY = 0, lastT = 0, vel = 0, dragging = false, down = false;
+    sheet.addEventListener('pointerdown', e => {
+      if (e.target.closest('input, textarea, [contenteditable]')) return;
+      down = true; dragging = false; startY = lastY = e.clientY; lastT = e.timeStamp; vel = 0;
+    });
+    sheet.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dy = e.clientY - startY;
+      if (!dragging) {
+        if (dy < 8) return;                     // a tap, or a nudge upwards
+        dragging = true; sheet.classList.add('dragging');
+        try { sheet.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      vel = (e.clientY - lastY) / Math.max(1, e.timeStamp - lastT);
+      lastY = e.clientY; lastT = e.timeStamp;
+      sheet.style.transform = 'translateY(' + Math.max(0, dy) + 'px)';
+    });
+    const end = e => {
+      if (!down) return;
+      down = false;
+      if (!dragging) return;
+      dragging = false;
+      sheet._justDragged = true; setTimeout(() => { sheet._justDragged = false; }, 60);
+      const dy = e.clientY - startY;
+      sheet.classList.remove('dragging');
+      if (dy > sheet.offsetHeight * 0.3 || vel > 0.6) {
+        // behave like a tap outside: each drawer decides what that means
+        backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        if (backdrop.classList.contains('open')) sheet.style.transform = '';   // this one stays: spring back
+      } else {
+        sheet.style.transform = '';
+      }
+    };
+    sheet.addEventListener('pointerup', end);
+    sheet.addEventListener('pointercancel', end);
+    // a drag shouldn't count as a tap on a button underneath the finger
+    sheet.addEventListener('click', e => { if (sheet._justDragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+  document.querySelectorAll('.sheet-backdrop').forEach(makeDraggable);
+
   // ── NAV HELPERS ─────────────────────────────────────
   const screens = {
     cellar:  document.getElementById('screen-cellar'),
@@ -3086,8 +3166,8 @@
   // ── ADD WINE: iPhone camera, photo library, or typed lookup ──
   const addSheet = document.getElementById('add-sheet');
   const libraryFile = document.getElementById('library-file');
-  const closeAdd = () => { addSheet.hidden = true; };
-  document.getElementById('btn-camera').addEventListener('click', () => { addSheet.hidden = false; });
+  const closeAdd = () => closeSheet(addSheet);
+  document.getElementById('btn-camera').addEventListener('click', () => openSheet(addSheet));
   addSheet.addEventListener('click', e => { if (e.target === addSheet) closeAdd(); });
   document.getElementById('add-photo').addEventListener('click', () => {
     closeAdd(); cameraFile.value = ''; cameraFile.click();
@@ -3203,11 +3283,11 @@
     msg.textContent = message || 'To read wine labels, paste your Anthropic API key. It’s saved only on this phone.';
     msg.classList.toggle('error', !!message);
     input.value = '';
-    sheet.hidden = false;
+    openSheet(sheet);
     setTimeout(() => input.focus(), 50);
     return new Promise(resolve => {
       const done = val => {
-        sheet.hidden = true;
+        closeSheet(sheet);
         form.removeEventListener('submit', onSubmit);
         cancel.removeEventListener('click', onCancel);
         input.blur();
@@ -4039,9 +4119,9 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     document.getElementById('ph-web').hidden = !((rec.name || '').trim() && getKey());
     document.getElementById('ph-own').hidden = !(showingWeb && rec.thumb);
     document.getElementById('ph-remove').hidden = !(rec.imageUrl || rec.thumb);
-    photoSheet.hidden = false;
+    openSheet(photoSheet);
   });
-  const closePhotoSheet = () => { photoSheet.hidden = true; };
+  const closePhotoSheet = () => closeSheet(photoSheet);
   photoSheet.addEventListener('click', e => { if (e.target === photoSheet) closePhotoSheet(); });
 
   document.getElementById('ph-camera').addEventListener('click', () => { closePhotoSheet(); phCamFile.value = ''; phCamFile.click(); });
@@ -4100,10 +4180,10 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     lookupCtx = ctx;
     lookupMsg.textContent = message || LOOKUP_TEXT;
     lookupInput.value = '';
-    lookupSheet.hidden = false;
+    openSheet(lookupSheet);
     setTimeout(() => lookupInput.focus(), 50);
   }
-  function closeLookup() { lookupSheet.hidden = true; lookupInput.blur(); }
+  function closeLookup() { closeSheet(lookupSheet); lookupInput.blur(); }
 
   document.getElementById('lookup-manual').addEventListener('click', () => {
     const ctx = lookupCtx; closeLookup();
@@ -4306,9 +4386,9 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     document.getElementById('key-status').textContent = k
       ? 'Your Anthropic key is saved on this phone (ending …' + k.slice(-4) + ').'
       : 'No Anthropic key saved yet, so labels can’t be read automatically.';
-    settingsSheet.hidden = false;
+    openSheet(settingsSheet);
   }
-  const closeSettings = () => { settingsSheet.hidden = true; };
+  const closeSettings = () => closeSheet(settingsSheet);
 
   document.getElementById('btn-settings').addEventListener('click', openSettings);
   document.getElementById('settings-close').addEventListener('click', closeSettings);
