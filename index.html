@@ -323,10 +323,11 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;       /* the whole photo, framed as the iPhone showed it — no crop, no zoom */
     opacity: 0;
-    transition: opacity 0.25s;
   }
+  #screen-wash, #screen-wash .wash-photo { background: #000; }
+  .wash-photo:has(.wash-shot.has-photo) svg { display: none; }   /* no drawn bottle peeking round your photo */
   .camera-feed.live,
   .wash-shot.has-photo { opacity: 1; }
 
@@ -2273,6 +2274,21 @@
     current = to;
   }
 
+  // Switch screen instantly, no slide (used when the iPhone camera closes,
+  // so your photo is simply there, exactly as you just saw it)
+  function showScreenNow(to) {
+    if (navTimer) { clearTimeout(navTimer); navTimer = null; }
+    Object.entries(screens).forEach(([name, sc]) => {
+      sc.style.transition = 'none';
+      sc.classList.remove('slide-out', 'shaded');
+      sc.classList.toggle('active', name === to);
+      sc.style.transform = sc.style.zIndex = '';
+      sc.offsetWidth;
+      sc.style.transition = '';
+    });
+    current = to;
+  }
+
   // ── SAVED WINES (stored on this phone in IndexedDB) ──
   const DB_NAME = 'wine-journal';
   const STORE = 'wines';
@@ -2960,7 +2976,9 @@
   }
 
   // ── WASH ANIMATION ───────────────────────────────────
+  let washStartedAt = 0;
   function startWashAnimation() {
+    washStartedAt = Date.now();
     const overlay = document.getElementById('wash-overlay');
     overlay.style.animation = 'none';
     void overlay.offsetWidth;
@@ -3109,10 +3127,21 @@
   async function handlePicked(input) {
     const file = input.files && input.files[0];
     if (!file) return;
+    // Put your photo up straight away, still and whole, then prepare it behind the scenes
+    const url = URL.createObjectURL(file);
+    washShot.src = url;
+    try { await washShot.decode(); } catch (e) {}
+    washShot.classList.add('has-photo');
+    setWashLabel('Identifying wine');
+    startWashAnimation();          // the wash begins the moment your photo appears
+    showScreenNow('wash');
     const photo = await loadPhotoFile(file);
-    if (photo === 'blank') { showToast('That photo came out black — try again'); return; }
-    if (!photo) { showToast('Couldn’t open that photo — try another'); return; }
-    usePhoto(photo);
+    const leave = msg => { showScreenNow('cellar'); washShot.classList.remove('has-photo'); washShot.removeAttribute('src'); URL.revokeObjectURL(url); showToast(msg); };
+    if (photo === 'blank') return leave('That photo came out black — try again');
+    if (!photo) return leave('Couldn’t open that photo — try another');
+    lastPhoto = photo;
+    runIdentification(photo);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
   document.getElementById('camera-close').addEventListener('click', () => {
@@ -3828,7 +3857,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   async function runIdentification(photo) {
     setWashLabel('Identifying wine');
-    startWashAnimation();
+    if (Date.now() - washStartedAt > 3000) startWashAnimation();   // don't restart a wash already under way
     const small = photo;                                   // already sized for Claude
     const photoLarge = (await makeThumb(photo, 1200)) || photo;
     const thumb = (await makeThumb(photo, 480)) || photoLarge;
