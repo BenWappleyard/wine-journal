@@ -1656,6 +1656,22 @@
     .btn-search, .btn-search .roll, .search-pill { transition-duration: 0.01s !important; }
   }
 
+  /* ── BOTTLE SHOT SEARCH STATUS ───────────────────── */
+  .img-status {
+    min-height: 18px; margin: 6px 16px 8px; text-align: center;
+    font-family: Lato, system-ui, sans-serif; font-weight: 900; font-size: 13px;
+    color: var(--ink-muted); opacity: 0; transition: opacity 0.3s ease;
+  }
+  .img-status.on { opacity: 1; }
+  #d-img-status { margin: 0; min-height: 0; max-width: 110px; line-height: 1.3; }
+  #strip-img-status { margin: 2px 0 0; min-height: 0; text-align: left; font-size: 13px; }
+  #strip-img-status:empty { display: none; }
+  #d-img-status:empty { display: none; }
+  .img-status .pulse { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ink-muted); margin-right: 7px; vertical-align: 1px; animation: imgPulse 1.1s ease-in-out infinite; }
+  @keyframes imgPulse { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .img-status .pulse { animation: none; } }
+
   /* ── CHANGE PHOTO ────────────────────────────────── */
   .detail-bottle { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .change-photo {
@@ -1879,6 +1895,7 @@
       <path d="M86 76 Q88 90 89 118" stroke="rgba(255,255,255,0.07)" stroke-width="3" stroke-linecap="round" fill="none"/>
     </svg>
   </div>
+  <div id="match-img-status" class="img-status" aria-live="polite"></div>
 
   <div class="match-details">
     <div id="match-name" class="match-name"></div>
@@ -1933,6 +1950,7 @@
       <div class="wine-strip-info">
         <div id="tasting-strip-name" class="wine-strip-name"></div>
         <div id="tasting-strip-meta" class="wine-strip-meta"></div>
+        <div id="strip-img-status" class="img-status" aria-live="polite"></div>
       </div>
       <button id="tasting-change" class="wine-strip-change" type="button">Change</button>
     </div>
@@ -2052,6 +2070,7 @@
     <div class="detail-hero">
       <div class="detail-bottle">
         <img id="d-photo" class="detail-photo" alt="" hidden>
+        <div id="d-img-status" class="img-status" aria-live="polite"></div>
         <button id="d-change-photo" class="change-photo" type="button">Change photo</button>
         <svg id="d-bottle-svg" width="80" height="150" viewBox="0 0 80 150" fill="none">
           <ellipse cx="40" cy="144" rx="22" ry="4" fill="rgba(35,40,42,0.08)"/>
@@ -2491,6 +2510,7 @@
 
     setWineImage(document.getElementById('d-photo'), w);
     document.getElementById('d-change-photo').textContent = (w.imageUrl || w.thumb) ? 'Change photo' : 'Add photo';
+    paintImgStatus('d-img-status', w.id);
 
     const tagsEl = document.getElementById('d-tags');
     tagsEl.innerHTML = '';
@@ -2802,6 +2822,7 @@
     document.getElementById('tasting-strip-name').textContent = draft.name || '';
     document.getElementById('tasting-strip-meta').textContent = [draft.producer, draft.vintage].filter(Boolean).join(' · ');
     setWineImage(document.getElementById('strip-photo'), draft);
+    paintImgStatus('strip-img-status', draft.id);
     showMetaFields(mode !== 'scan');
     // Show your own photo whenever you're typing the details (the strip already shows it in scan mode)
     const formPhoto = document.getElementById('form-photo');
@@ -2880,7 +2901,7 @@
     sortCellar();
     renderCellar();
     if (!rec.detailsChecked) fillDetailsFor(rec);
-    if (!rec.imageUrl && !rec.imageChecked) searchImageFor(rec);
+    if (!rec.imageUrl && !rec.imageChecked) searchImageFor(rec).catch(() => {});
 
     if (tastingMode === 'edit') {
       fillDetail(rec);
@@ -3564,22 +3585,26 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     });
   }
 
+  // Quick model first; if it finds nothing usable, the stronger model has a go
   async function findWebImage(w) {
     const key = getKey();
     if (!key) return undefined;            // can't search without a key
-    let answer = null, lastErr;
-    for (const model of MODELS) {
-      try { answer = await askClaudeForImage(key, model, w); lastErr = null; break; }
-      catch (e) { lastErr = e; if (e.status !== 404) break; }
+    let anyOk = false, lastErr = null;
+    for (const model of ['claude-haiku-5-5', 'claude-sonnet-5-5']) {
+      let answer;
+      try { answer = await askClaudeForImage(key, model, w); anyOk = true; }
+      catch (e) { lastErr = e; if (e.status === 404 || e.name === 'AbortError') continue; throw e; }
+      const url = answer && typeof answer.image_url === 'string' ? cleanImageUrl(answer.image_url.trim()) : '';
+      if (url && (await verifyImage(url)) && !(await looksBlack(url))) {
+        return {
+          imageUrl: url,
+          imagePage: typeof answer.page_url === 'string' ? answer.page_url : '',
+          imageSite: typeof answer.site === 'string' ? answer.site : '',
+        };
+      }
     }
-    if (lastErr) throw lastErr;
-    const url = answer && typeof answer.image_url === 'string' ? cleanImageUrl(answer.image_url.trim()) : '';
-    if (!url || !(await verifyImage(url)) || (await looksBlack(url))) return null;
-    return {
-      imageUrl: url,
-      imagePage: typeof answer.page_url === 'string' ? answer.page_url : '',
-      imageSite: typeof answer.site === 'string' ? answer.site : '',
-    };
+    if (!anyOk && lastErr) throw lastErr;
+    return null;
   }
 
   // Put a finished search result onto the wine being added and/or the saved wine
@@ -3603,6 +3628,33 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   const imageJobs = new Map();   // wine id → search key, so each wine is only searched once at a time
 
+  // What the bottle-shot search is doing, shown under the picture
+  const imgStatus = new Map();   // wine id → 'searching' | 'found' | 'none' | 'error'
+  const IMG_TEXT = {
+    searching: 'Finding a bottle shot',
+    found: 'Bottle shot found',
+    none: 'No bottle shot found online',
+    error: 'Couldn’t search online just now',
+  };
+  function paintImgStatus(elId, id) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const st = imgStatus.get(id);
+    el.innerHTML = '';
+    el.classList.toggle('on', !!st);
+    if (!st) return;
+    if (st === 'searching') el.append(Object.assign(document.createElement('span'), { className: 'pulse' }));
+    el.append(document.createTextNode(IMG_TEXT[st]));
+  }
+  function setImgStatus(id, st) {
+    if (st) imgStatus.set(id, st); else imgStatus.delete(id);
+    if (draft && draft.id === id) { paintImgStatus('match-img-status', id); paintImgStatus('strip-img-status', id); }
+    if (detailId === id) paintImgStatus('d-img-status', id);
+    if (st && st !== 'searching') {
+      setTimeout(() => { if (imgStatus.get(id) === st) setImgStatus(id, null); }, st === 'found' ? 2500 : 4500);
+    }
+  }
+
   // Web bottle shots only for wines we're sure about:
   //  - identified by Claude from the label, or
   //  - typed in with both a producer and a wine name.
@@ -3613,17 +3665,22 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     return !!((w.name || '').trim() && (w.producer || '').trim().length >= 2);
   }
 
-  async function searchImageFor(w) {
-    if (!w || !w.id || !w.name || !getKey() || !canUseWebShot(w)) return;
+  async function searchImageFor(w, { quiet = false } = {}) {
+    if (!w || !w.id || !w.name || !getKey() || !canUseWebShot(w)) return null;
     const query = imageQuery(w);
-    if (imageJobs.get(w.id) === query) return;
+    if (imageJobs.get(w.id) === query) return null;
     imageJobs.set(w.id, query);
+    if (!quiet) setImgStatus(w.id, 'searching');
     try {
       const found = await findWebImage(w);
-      if (found === undefined) return;               // no key
+      if (found === undefined) { setImgStatus(w.id, null); return null; }   // no key
       await applyImageResult(w.id, query, found);
+      if (!quiet) setImgStatus(w.id, found ? 'found' : 'none');
+      return found;
     } catch (e) {
       // Network or account problem: leave it unchecked so it's tried again next launch
+      if (!quiet) setImgStatus(w.id, 'error');
+      throw e;
     } finally {
       if (imageJobs.get(w.id) === query) imageJobs.delete(w.id);
     }
@@ -3632,7 +3689,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   // Wines already in the cellar that have never been searched: one at a time, in the background
   async function backfillImages() {
     const todo = cellar.filter(w => !w.imageUrl && !w.imageChecked && canUseWebShot(w)).slice(0, 10);
-    for (const w of todo) await searchImageFor(w);
+    for (const w of todo) { try { await searchImageFor(w); } catch (e) {} }
   }
 
   // ── APPELLATION + DRINKING WINDOW for wines that don't have them ──
@@ -3737,6 +3794,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   let matchPhoto = null;   // sharper copy of your photo for the big match view (not saved)
 
   function fillMatch(w) {
+    paintImgStatus('match-img-status', w.id);
     setWineImage(document.getElementById('match-photo'), w, { photo: matchPhoto });
     document.getElementById('match-name').textContent = w.name;
     document.getElementById('match-producer').textContent =
@@ -3814,7 +3872,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     draft = wine;
     matchPhoto = small;
     fillMatch(wine);
-    searchImageFor(wine);   // look for a clean bottle shot while you check the details
+    searchImageFor(wine).catch(() => {});   // look for a clean bottle shot while you check the details
     navigate('match');
   }
 
@@ -3894,17 +3952,8 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   document.getElementById('ph-web').addEventListener('click', async () => {
     closePhotoSheet();
     const rec = currentRec(); if (!rec) return;
-    showToast('Looking for a bottle shot…');
     rec.labelMatched = true;                            // you asked for one, so allow it
-    const query = imageQuery(rec);
-    try {
-      const found = await findWebImage(rec);
-      if (!found) { showToast('No bottle shot found for this wine'); return; }
-      await applyImageResult(rec.id, query, found);
-      showToast('Bottle shot found');
-    } catch (e) {
-      showToast('Couldn’t search right now — try again later');
-    }
+    try { await searchImageFor(rec); } catch (e) {}
   });
 
   // ── LOOK A WINE UP FROM TYPED WORDS (with or without a photo) ──
@@ -3971,7 +4020,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     draft = wine;
     matchPhoto = ctx.small;
     fillMatch(wine);
-    searchImageFor(wine);
+    searchImageFor(wine).catch(() => {});
     navigate('match');
   });
 
