@@ -29,6 +29,7 @@
     --vine-grad: linear-gradient(135deg, #1C2617 0%, #2F3F24 55%, #4C6236 100%);   /* night vine */
 
     --safe-top:    env(safe-area-inset-top, 0px);
+    --clear-blur:  14px;   /* extra room so top buttons sit below iOS's frosted band */
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     /* Gap between bottom-pinned controls and the screen edge:
        sits just above the iPhone home bar, never less than 12px */
@@ -619,7 +620,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(var(--safe-top) + 14px) 20px 10px;
+    padding: calc(var(--safe-top) + 14px + var(--clear-blur)) 20px 10px;
   }
   .tasting-title {
     font-size: 20px;
@@ -783,7 +784,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(var(--safe-top) + 10px) 16px 10px;
+    padding: calc(var(--safe-top) + 10px + var(--clear-blur)) 16px 10px;
   }
   .btn-back {
     display: flex;
@@ -1409,7 +1410,7 @@
     pointer-events: none;
   }
   .detail-header > * { pointer-events: auto; }
-  .detail-scroll { padding-top: calc(var(--safe-top) + 66px); }
+  .detail-scroll { padding-top: calc(var(--safe-top) + 66px + var(--clear-blur)); }
 
   /* Your own photo at the top of the form */
   .form-photo {
@@ -1488,7 +1489,7 @@
     position: relative;
     z-index: 15;                       /* stays above the search results */
     display: block;
-    padding: calc(var(--safe-top) + 12px) 16px 10px;
+    padding: calc(var(--safe-top) + 12px + var(--clear-blur)) 16px 10px;
   }
   .top-controls {
     display: flex;
@@ -1497,7 +1498,7 @@
   }
   /* Search mode: the list clears, the header stays; the X and field sit at the top */
   #screen-cellar.searching .cellar-header { opacity: 1; transform: none; pointer-events: auto; }
-  .search-view { padding-top: calc(var(--safe-top) + 78px); }
+  .search-view { padding-top: calc(var(--safe-top) + 78px + var(--clear-blur)); }
 
   /* Bottom: just the +, centred */
   .float-controls { justify-content: center; }
@@ -1505,7 +1506,7 @@
   /* ── MONTH LABEL WHILE SCROLLING (like Photos) ───── */
   .month-pill {
     position: absolute;
-    top: calc(var(--safe-top) + 18px);
+    top: calc(var(--safe-top) + 18px + var(--clear-blur));
     right: max(16px, env(safe-area-inset-right, 0px));
     z-index: 16;
     height: 32px;
