@@ -1656,6 +1656,15 @@
     .btn-search, .btn-search .roll, .search-pill { transition-duration: 0.01s !important; }
   }
 
+  /* ── CHANGE PHOTO ────────────────────────────────── */
+  .detail-bottle { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .change-photo {
+    border: 0; background: none; padding: 6px 4px; cursor: pointer;
+    font-family: Lato, system-ui, sans-serif; font-weight: 900; font-size: 13px;
+    color: var(--ink-muted);
+  }
+  #photo-sheet .btn-secondary[hidden] { display: none; }
+
   /* ── SETTINGS ────────────────────────────────────── */
   #settings-sheet .sheet { max-height: 88vh; overflow-y: auto; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; }
@@ -2043,6 +2052,7 @@
     <div class="detail-hero">
       <div class="detail-bottle">
         <img id="d-photo" class="detail-photo" alt="" hidden>
+        <button id="d-change-photo" class="change-photo" type="button">Change photo</button>
         <svg id="d-bottle-svg" width="80" height="150" viewBox="0 0 80 150" fill="none">
           <ellipse cx="40" cy="144" rx="22" ry="4" fill="rgba(35,40,42,0.08)"/>
           <rect x="28" y="59" width="24" height="81" rx="3" fill="#2C3E2D"/>
@@ -2130,6 +2140,19 @@
 </div>
 <input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
 <input id="library-file" type="file" accept="image/*" hidden>
+
+<!-- Change a saved wine's picture -->
+<div id="photo-sheet" class="sheet-backdrop" hidden>
+  <div class="sheet" role="dialog" aria-label="Change photo">
+    <button id="ph-camera" class="btn-secondary" type="button">Take a new photo</button>
+    <button id="ph-library" class="btn-secondary" type="button">Choose from your photos</button>
+    <button id="ph-web" class="btn-secondary" type="button">Find a bottle shot online</button>
+    <button id="ph-own" class="btn-secondary" type="button">Use my photo instead</button>
+    <button id="ph-remove" class="btn-secondary" type="button">Remove picture</button>
+  </div>
+</div>
+<input id="ph-camera-file" type="file" accept="image/*" capture="environment" hidden>
+<input id="ph-library-file" type="file" accept="image/*" hidden>
 
 <!-- Look a wine up from a few typed words -->
 <div id="lookup-sheet" class="sheet-backdrop" hidden>
@@ -2284,6 +2307,23 @@
         delete w.score;
         try { await dbPut(w); } catch (e) {}
       }
+    }
+    // Photos that came out black (before the iPhone memory fix): drop them,
+    // so the wine shows a web bottle shot or nothing instead of a black square
+    for (const w of cellar) {
+      if (!w.thumb || w.blankChecked) continue;
+      const img = await loadImage(w.thumb);
+      if (img) {
+        const c = document.createElement('canvas'); c.width = c.height = 24;
+        c.getContext('2d').drawImage(img, 0, 0, 24, 24);
+        if (canvasIsBlank(c)) {
+          delete w.thumb; delete w.photoLarge;
+          if (!w.imageUrl) w.imageChecked = false;   // look for a bottle shot instead
+        }
+        freeCanvas(c);
+      }
+      w.blankChecked = true;
+      try { await dbPut(w); } catch (e) {}
     }
     // Drop web shots that today's stricter rules wouldn't have chosen
     for (const w of cellar) {
@@ -2450,6 +2490,7 @@
     }
 
     setWineImage(document.getElementById('d-photo'), w);
+    document.getElementById('d-change-photo').textContent = (w.imageUrl || w.thumb) ? 'Change photo' : 'Add photo';
 
     const tagsEl = document.getElementById('d-tags');
     tagsEl.innerHTML = '';
@@ -3786,6 +3827,84 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   document.getElementById('btn-not-right').addEventListener('click', () => {
     const { confidence, ...wine } = draft;
     openTasting('manual', wine);
+  });
+
+  // ── CHANGE A SAVED WINE'S PICTURE ──────────────────
+  const photoSheet = document.getElementById('photo-sheet');
+  const phCamFile = document.getElementById('ph-camera-file');
+  const phLibFile = document.getElementById('ph-library-file');
+  const currentRec = () => cellar.find(x => x.id === detailId);
+
+  async function saveRec(rec, toast) {
+    try { await dbPut(rec); } catch (e) {}
+    renderCellar();
+    if (detailId === rec.id) fillDetail(rec);
+    if (toast) showToast(toast);
+  }
+
+  document.getElementById('d-change-photo').addEventListener('click', () => {
+    const rec = currentRec(); if (!rec) return;
+    const showingWeb = !!rec.imageUrl;
+    document.getElementById('ph-web').hidden = !((rec.name || '').trim() && getKey());
+    document.getElementById('ph-own').hidden = !(showingWeb && rec.thumb);
+    document.getElementById('ph-remove').hidden = !(rec.imageUrl || rec.thumb);
+    photoSheet.hidden = false;
+  });
+  const closePhotoSheet = () => { photoSheet.hidden = true; };
+  photoSheet.addEventListener('click', e => { if (e.target === photoSheet) closePhotoSheet(); });
+
+  document.getElementById('ph-camera').addEventListener('click', () => { closePhotoSheet(); phCamFile.value = ''; phCamFile.click(); });
+  document.getElementById('ph-library').addEventListener('click', () => { closePhotoSheet(); phLibFile.value = ''; phLibFile.click(); });
+
+  async function useNewPhoto(input) {
+    const file = input.files && input.files[0];
+    const rec = currentRec();
+    if (!file || !rec) return;
+    const photo = await loadPhotoFile(file);
+    if (photo === 'blank') { showToast('That photo came out black — try again'); return; }
+    if (!photo) { showToast('Couldn’t open that photo — try another'); return; }
+    rec.photoLarge = (await makeThumb(photo, 1200)) || photo;
+    rec.thumb = (await makeThumb(photo, 480)) || rec.photoLarge;
+    rec.imageUrl = rec.imagePage = rec.imageSite = '';   // your chosen photo is the picture now
+    rec.imageChecked = true;
+    rec.labelMatched = false;                           // so a web shot never replaces it
+    saveRec(rec, 'Photo updated');
+  }
+  phCamFile.addEventListener('change', () => useNewPhoto(phCamFile));
+  phLibFile.addEventListener('change', () => useNewPhoto(phLibFile));
+
+  document.getElementById('ph-own').addEventListener('click', () => {
+    closePhotoSheet();
+    const rec = currentRec(); if (!rec) return;
+    rec.imageUrl = rec.imagePage = rec.imageSite = '';
+    rec.imageChecked = true;
+    rec.labelMatched = false;
+    saveRec(rec, 'Using your photo');
+  });
+
+  document.getElementById('ph-remove').addEventListener('click', () => {
+    closePhotoSheet();
+    const rec = currentRec(); if (!rec) return;
+    rec.imageUrl = rec.imagePage = rec.imageSite = '';
+    delete rec.thumb; delete rec.photoLarge;
+    rec.imageChecked = true;
+    saveRec(rec, 'Picture removed');
+  });
+
+  document.getElementById('ph-web').addEventListener('click', async () => {
+    closePhotoSheet();
+    const rec = currentRec(); if (!rec) return;
+    showToast('Looking for a bottle shot…');
+    rec.labelMatched = true;                            // you asked for one, so allow it
+    const query = imageQuery(rec);
+    try {
+      const found = await findWebImage(rec);
+      if (!found) { showToast('No bottle shot found for this wine'); return; }
+      await applyImageResult(rec.id, query, found);
+      showToast('Bottle shot found');
+    } catch (e) {
+      showToast('Couldn’t search right now — try again later');
+    }
   });
 
   // ── LOOK A WINE UP FROM TYPED WORDS (with or without a photo) ──
