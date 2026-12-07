@@ -3468,6 +3468,10 @@
         u.searchParams.delete('canvas');
         u.searchParams.delete('background');
       }
+      // Small preview sizes in the link (e.g. SAQ's 265px, Shopify's width=300): ask for the full picture
+      if (u.searchParams.has('optimize') || /\/cdn\/shop\//.test(u.pathname) || /\/media\/catalog\//.test(u.pathname)) {
+        ['width', 'height', 'fit', 'canvas'].forEach(k => u.searchParams.delete(k));
+      }
       return u.toString();
     } catch (e) { return url; }
   }
@@ -3501,7 +3505,8 @@
   // Shops frame bottles differently (a tall bottle filling the picture, or a small
   // one in a big white square). Trim the empty space, then stand every bottle at the
   // same height in the same frame, and keep that copy with the wine.
-  const TIDY_W = 300, TIDY_H = 720, TIDY_PAD = 12;
+  const TIDY_W = 750, TIDY_H = 1800, TIDY_PAD = 30;   // sharp enough for the full-screen view
+  const TIDY_VERSION = 2;
 
   function loadCorsImage(src) {
     return new Promise(resolve => {
@@ -3518,10 +3523,10 @@
   async function tidyBottle(url) {
     // The shop's own picture if it lets us read it; otherwise via a free image service that does
     let img = await loadCorsImage(url);
-    if (!img) img = await loadCorsImage('https://images.weserv.nl/?url=' + encodeURIComponent(url) + '&w=1000&h=1000&fit=inside&output=png');
+    if (!img) img = await loadCorsImage('https://images.weserv.nl/?url=' + encodeURIComponent(url) + '&w=2000&h=2000&fit=inside&we&output=png');
     if (!img) return null;
     const w0 = img.naturalWidth, h0 = img.naturalHeight;
-    const k = Math.min(1, 1000 / Math.max(w0, h0));
+    const k = Math.min(1, 2000 / Math.max(w0, h0));
     const W = Math.max(1, Math.round(w0 * k)), H = Math.max(1, Math.round(h0 * k));
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const ctx = c.getContext('2d');
@@ -3554,7 +3559,7 @@
     const dw = bw * sc, dh = bh * sc;
     o.imageSmoothingQuality = 'high';
     o.drawImage(c, x0, y0, bw, bh, (TIDY_W - dw) / 2, (TIDY_H - dh) / 2, dw, dh);
-    const result = out.toDataURL('image/jpeg', 0.86);
+    const result = out.toDataURL('image/jpeg', 0.9);
     freeCanvas(c); freeCanvas(out);
     return result;
   }
@@ -3564,7 +3569,8 @@
   async function tidyFor(id) {
     const find = () => (draft && draft.id === id ? draft : null);
     const rec0 = cellar.find(x => x.id === id) || find();
-    if (!rec0 || !rec0.imageUrl || rec0.imageTidy || rec0.tidyFor === rec0.imageUrl || tidyJobs.has(id)) return;
+    if (!rec0 || !rec0.imageUrl || tidyJobs.has(id)) return;
+    if ((rec0.imageTidy && rec0.tidyV === TIDY_VERSION) || (rec0.tidyFor === rec0.imageUrl && rec0.tidyV === TIDY_VERSION)) return;
     const url = rec0.imageUrl;
     tidyJobs.add(id);
     let tidy = null;
@@ -3573,6 +3579,7 @@
     for (const target of [find(), cellar.find(x => x.id === id)]) {
       if (!target || target.imageUrl !== url) continue;
       target.tidyFor = url;                 // tried for this picture (so a failure isn't retried every launch)
+      target.tidyV = TIDY_VERSION;
       if (tidy) target.imageTidy = tidy;
     }
     const rec = cellar.find(x => x.id === id);
@@ -3587,7 +3594,7 @@
   }
 
   async function tidyAll() {
-    for (const w of cellar.filter(w => w.imageUrl && !w.imageTidy && w.tidyFor !== w.imageUrl)) await tidyFor(w.id);
+    for (const w of cellar.filter(w => w.imageUrl && w.tidyV !== TIDY_VERSION)) await tidyFor(w.id);
   }
 
   function setWineImage(img, w, opts = {}) {
@@ -3630,6 +3637,7 @@ Requirements for the photo:
 - Only use a photo when the page is clearly for this exact wine from this producer. A bottle of a similar wine, the same appellation from a different producer, or a different cuvée is NOT acceptable.
 - If the details above are too vague to pin down one specific wine, or you are not sure, reply {"image_url": null}. No photo is far better than the wrong photo.
 - Upright, on a plain white or transparent background, like a wine shop's product photo. No people, glasses, scenery or other bottles.
+- Pick the largest, sharpest version of the image the page offers (the full-size or zoom image, not a small thumbnail).
 
 How to find it:
 1. Use web search to find a product page for this wine, ideally the producer's own website, otherwise a wine merchant.
