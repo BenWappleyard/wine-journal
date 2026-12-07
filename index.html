@@ -1420,13 +1420,24 @@
     margin-bottom: 14px;
   }
   .form-photo[hidden] { display: none; }
+  .form-photo-box {
+    width: 56px; height: 74px; flex-shrink: 0; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: rgba(43, 38, 34, 0.05);
+  }
   .form-photo img {
-    width: 56px;
-    height: 74px;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(35,40,42,0.12);
   }
+  .form-photo img.is-web { object-fit: contain; border-radius: 0; }
+  .form-photo img[hidden] { display: none; }
+  .form-photo-change {
+    border: 1px solid var(--hairline); background: var(--surface); border-radius: 100px;
+    padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer;
+  }
+  .form-photo-change[hidden] { display: none; }
   .form-photo-label {
     font-size: 14px;
     color: var(--ink-muted);
@@ -2092,8 +2103,9 @@
 
     <!-- Meta fields — shown only in manual entry flow -->
     <div id="form-photo" class="form-photo" hidden>
-      <img id="form-photo-img" alt="">
-      <span class="form-photo-label">Your photo</span>
+      <span class="form-photo-box"><img id="form-photo-img" alt=""></span>
+      <span id="form-photo-label" class="form-photo-label">Your photo</span>
+      <button id="form-photo-change" class="form-photo-change" type="button" hidden>Change photo</button>
     </div>
     <div id="meta-fields" class="meta-fields" style="display:none;">
       <div class="meta-field-row">
@@ -2206,7 +2218,6 @@
       <div class="detail-bottle">
         <img id="d-photo" class="detail-photo" alt="" hidden>
         <div id="d-img-status" class="img-status" aria-live="polite"></div>
-        <button id="d-change-photo" class="change-photo" type="button">Change photo</button>
         <svg id="d-bottle-svg" width="80" height="150" viewBox="0 0 80 150" fill="none">
           <ellipse cx="40" cy="144" rx="22" ry="4" fill="rgba(35,40,42,0.08)"/>
           <rect x="28" y="59" width="24" height="81" rx="3" fill="#2C3E2D"/>
@@ -2758,7 +2769,6 @@
     }
 
     setWineImage(document.getElementById('d-photo'), w);
-    document.getElementById('d-change-photo').textContent = (w.imageUrl || w.thumb) ? 'Change photo' : 'Add photo';
     paintImgStatus('d-img-status', w.id);
 
     const tagsEl = document.getElementById('d-tags');
@@ -3074,9 +3084,7 @@
     paintImgStatus('strip-img-status', draft.id);
     showMetaFields(mode !== 'scan');
     // Show your own photo whenever you're typing the details (the strip already shows it in scan mode)
-    const formPhoto = document.getElementById('form-photo');
-    formPhoto.hidden = !(draft.thumb && mode !== 'scan');
-    if (draft.thumb) document.getElementById('form-photo-img').src = draft.thumb;
+    paintFormPhoto();
 
     document.getElementById('tasting-note-field').textContent = draft.note || '';
     setDate(draft.date || todayISO());
@@ -3090,6 +3098,19 @@
 
     document.querySelector('#screen-tasting .tasting-scroll').scrollTop = 0;
     navigate('tasting');
+  }
+
+  // The picture at the top of the form. When editing a saved wine, it can be changed here.
+  function paintFormPhoto() {
+    const box = document.getElementById('form-photo');
+    const editing = tastingMode === 'edit';
+    const hasPic = !!(draft.thumb || draft.imageUrl);
+    box.hidden = !(editing || (draft.thumb && tastingMode !== 'scan'));
+    setWineImage(document.getElementById('form-photo-img'), draft);
+    document.getElementById('form-photo-label').hidden = editing;
+    const btn = document.getElementById('form-photo-change');
+    btn.hidden = !editing;
+    btn.textContent = hasPic ? 'Change photo' : 'Add photo';
   }
 
   document.getElementById('tasting-change').addEventListener('click', () => {
@@ -3831,7 +3852,7 @@
     }
     if (tidy && draft && draft.id === id) {
       if (current === 'match') setWineImage(document.getElementById('match-photo'), draft, { photo: matchPhoto });
-      if (current === 'tasting') setWineImage(document.getElementById('strip-photo'), draft);
+      if (current === 'tasting') { setWineImage(document.getElementById('strip-photo'), draft); paintFormPhoto(); }
     }
   }
 
@@ -3988,7 +4009,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     if (draft && draft.id === id && imageQuery(draft) === query) {
       Object.assign(draft, update);
       if (current === 'match') setWineImage(document.getElementById('match-photo'), draft, { photo: matchPhoto });
-      if (current === 'tasting') setWineImage(document.getElementById('strip-photo'), draft);
+      if (current === 'tasting') { setWineImage(document.getElementById('strip-photo'), draft); paintFormPhoto(); }
     }
 
     const rec = cellar.find(x => x.id === id);
@@ -4269,13 +4290,20 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   const currentRec = () => cellar.find(x => x.id === detailId);
 
   async function saveRec(rec, toast) {
+    // keep the form you're editing in step, so "Save changes" doesn't undo the new picture
+    if (draft && draft.id === rec.id) {
+      for (const k of ['thumb', 'photoLarge', 'imageUrl', 'imagePage', 'imageSite', 'imageTidy', 'tidyFor', 'tidyV', 'imageChecked', 'labelMatched']) {
+        if (k in rec) draft[k] = rec[k]; else delete draft[k];
+      }
+      if (current === 'tasting') paintFormPhoto();
+    }
     try { await dbPut(rec); } catch (e) {}
     renderCellar();
     if (detailId === rec.id) fillDetail(rec);
     if (toast) showToast(toast);
   }
 
-  document.getElementById('d-change-photo').addEventListener('click', () => {
+  document.getElementById('form-photo-change').addEventListener('click', () => {
     const rec = currentRec(); if (!rec) return;
     const showingWeb = !!rec.imageUrl;
     document.getElementById('ph-web').hidden = !((rec.name || '').trim() && getKey());
@@ -4328,6 +4356,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     closePhotoSheet();
     const rec = currentRec(); if (!rec) return;
     rec.labelMatched = true;                            // you asked for one, so allow it
+    if (draft && draft.id === rec.id) draft.labelMatched = true;
     try { await searchImageFor(rec); } catch (e) {}
   });
 
