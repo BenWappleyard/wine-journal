@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#EDE6DA" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Lato:wght@400;700;900&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
 
 <style>
   :root {
@@ -695,7 +695,7 @@
     font-weight: 400;
     text-transform: none;
     letter-spacing: 0;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ink-muted);
     opacity: 0.6;
   }
@@ -1432,7 +1432,7 @@
     color: var(--ink-muted);
   }
 
-  /* ── LABELS + TITLES: small and printed, in Lato ─── */
+  /* ── LABELS: one style everywhere — Alegreya Sans, 14, bold ─── */
   /* Sentence case, bold — no spaced-out capitals */
   .cellar-count-label,
   .detail-meta-cell-label,
@@ -1442,13 +1442,12 @@
   .match-eyebrow,
   .wash-label,
   .meta-field-lbl {
-    font-family: "Lato", "Alegreya Sans", system-ui, sans-serif;
-    font-weight: 900;
-    font-size: 13px;
+    font-family: "Alegreya Sans", system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 14px;
     letter-spacing: 0;
     text-transform: none;
   }
-  .meta-field-lbl { font-weight: 400; }
 
   /* ── WINE PAGE DETAILS: notebook lines, your entries handwritten ── */
   .detail-meta-grid {
@@ -1514,9 +1513,9 @@
     border-radius: 100px;
     display: flex;
     align-items: center;
-    font-family: "Lato", "Alegreya Sans", system-ui, sans-serif;
-    font-weight: 900;
-    font-size: 13px;
+    font-family: "Alegreya Sans", system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 14px;
     color: #F1EBDD;
     background: #3A3430;
     border: 3px solid var(--oak);
@@ -1796,7 +1795,7 @@
   /* ── BOTTLE SHOT SEARCH STATUS ───────────────────── */
   .img-status {
     min-height: 18px; margin: 6px 16px 8px; text-align: center;
-    font-family: Lato, system-ui, sans-serif; font-weight: 900; font-size: 13px;
+    font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; font-size: 14px;
     color: var(--ink-muted); opacity: 0; transition: opacity 0.3s ease;
   }
   .img-status.on { opacity: 1; }
@@ -1813,7 +1812,7 @@
   .detail-bottle { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .change-photo {
     border: 0; background: none; padding: 6px 4px; cursor: pointer;
-    font-family: Lato, system-ui, sans-serif; font-weight: 900; font-size: 13px;
+    font-family: "Alegreya Sans", system-ui, sans-serif; font-weight: 700; font-size: 14px;
     color: var(--ink-muted);
   }
   #photo-sheet .btn-secondary[hidden] { display: none; }
@@ -1827,8 +1826,8 @@
     display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .set-label {
-    font-family: Lato, system-ui, sans-serif;
-    font-weight: 900; font-size: 13px; color: var(--ink-muted);
+    font-family: "Alegreya Sans", system-ui, sans-serif;
+    font-weight: 700; font-size: 14px; color: var(--ink-muted);
     margin-top: 12px;
   }
   .sheet-text.ok { color: var(--vine); }
