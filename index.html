@@ -1395,7 +1395,7 @@
     justify-content: center;
     flex-shrink: 0;
   }
-  .icon-btn    { width: 44px; height: 44px; }
+  .icon-btn    { width: 48px; height: 48px; }
   .icon-btn-lg { width: 50px; height: 50px; }
   .camera-type.glass { transform: translateY(-50%); }
   .camera-type.glass:active { transform: translateY(-50%) scale(0.95); }
@@ -1410,7 +1410,7 @@
     pointer-events: none;
   }
   .detail-header > * { pointer-events: auto; }
-  .detail-scroll { padding-top: calc(var(--safe-top) + 66px + var(--clear-blur)); }
+  .detail-scroll { padding-top: calc(var(--safe-top) + 70px + var(--clear-blur)); }
 
   /* Your own photo at the top of the form */
   .form-photo {
@@ -1498,7 +1498,7 @@
   }
   /* Search mode: the list clears, the header stays; the X and field sit at the top */
   #screen-cellar.searching .cellar-header { opacity: 1; transform: none; pointer-events: auto; }
-  .search-view { padding-top: calc(var(--safe-top) + 78px + var(--clear-blur)); }
+  .search-view { padding-top: calc(var(--safe-top) + 82px + var(--clear-blur)); }
 
   /* Bottom: just the +, centred */
   .float-controls { justify-content: center; }
@@ -1627,10 +1627,10 @@
   /* ── ROLLIN' SEARCH ──────────────────────────────────
      The search button rolls right like a ball, unrolling the search bar
      behind it; the magnifier spins round into the X. Reverse to close. */
-  .top-controls { position: relative; height: 44px; --roll: 300px; --spin: 780deg; }
+  .top-controls { position: relative; height: 48px; --roll: 300px; --spin: 780deg; }
   .top-controls > .icon-btn { position: absolute; top: 0; }
   .btn-search  { left: 0; z-index: 3; }
-  .btn-filter  { left: 54px; }
+  .btn-filter  { left: 58px; }
   .btn-settings { right: 0; }
   .btn-filter, .btn-settings {
     transition: opacity 0.25s ease 0.5s, transform 0.25s ease 0.5s;   /* come back once the ball is home */
@@ -1660,18 +1660,18 @@
   .search-pill {
     position: absolute; inset: 0; z-index: 2;
     display: flex; align-items: center; gap: 10px;
-    padding: 0 56px 0 20px;            /* the ball sits at the right end */
+    padding: 0 60px 0 20px;            /* the ball sits at the right end */
     background: var(--surface);
     border-radius: 100px;
     box-shadow: 0 2px 12px rgba(35,40,42,0.16);
     opacity: 0; pointer-events: none;
-    clip-path: inset(0 calc(100% - 44px) 0 0 round 22px);   /* rolled up under the ball */
+    clip-path: inset(0 calc(100% - 48px) 0 0 round 24px);   /* rolled up under the ball */
     transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1), opacity 0.1s linear 0.65s;
   }
   .search-pill > * { opacity: 0; transition: opacity 0.15s ease; }
   #screen-cellar.searching .search-pill {
     opacity: 1; pointer-events: auto;
-    clip-path: inset(0 0 0 0 round 22px);
+    clip-path: inset(0 0 0 0 round 24px);
     transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1), opacity 0.05s linear;
   }
   #screen-cellar.searching .search-pill > * { opacity: 1; transition: opacity 0.25s ease 0.4s; }
@@ -4337,10 +4337,10 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   // How far the ball rolls (to the right-hand end) and how much it turns on the way
   function measureRoll() {
     const bar = cellarScreen.querySelector('.top-controls');
-    const dist = Math.max(0, bar.clientWidth - 44);
+    const dist = Math.max(0, bar.clientWidth - 48);
     bar.style.setProperty('--roll', dist + 'px');
     // whole turns only, so the X always lands upright
-    const turns = Math.max(1, Math.round(dist / (Math.PI * 44)));
+    const turns = Math.max(1, Math.round(dist / (Math.PI * 48)));
     bar.style.setProperty('--spin', turns * 360 + 'deg');
   }
   window.addEventListener('resize', measureRoll);
