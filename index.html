@@ -1715,7 +1715,7 @@
   /* Written on the card in marker */
   #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage { font-family: "Alegreya Sans", "Alegreya Sans", system-ui, sans-serif; }
   #screen-cellar .wine-name { font-size: 17px; font-weight: 700; color: #F1E6D4; }
-  #screen-cellar .wine-meta { font-size: 14px; color: #A8988A; }
+  #screen-cellar .wine-meta { font-size: 14px; color: #A8988A; display: none; }  /* producer · place: kept for the wine page (progressive disclosure) */
   #screen-cellar .wine-vintage { font-size: 14px; font-weight: 500; color: #D6C6B0; }
   /* Candlelight across the cards (after tcosta.com/fragments): each line of text is filled with a circle of
      warm light that drifts slowly left and right (--lx), so the start or the end of the words falls into
@@ -1744,9 +1744,9 @@
     86%  { --reach: 1.06; }
     100% { --reach: 1; }
   }
-  #screen-cellar .wine-name   { --c: #F1E6D4; --ly: 31px; }
+  #screen-cellar .wine-name   { --c: #F1E6D4; --ly: 21px; }
   #screen-cellar .wine-meta   { --c: #A8988A; --ly: 8px; }
-  #screen-cellar .wine-vintage { --c: #D6C6B0; --ly: -12px; }
+  #screen-cellar .wine-vintage { --c: #D6C6B0; --ly: -2px; }
   #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage {
     color: var(--c);                                     /* fallback if text fills aren't supported */
     background-image: radial-gradient(circle at var(--lx) var(--ly),
@@ -2948,7 +2948,7 @@
       'wj-card':  card,
       'wj-img':   card.querySelector('.wine-thumb img:not([hidden])'),
       'wj-name':  card.querySelector('.wine-name'),
-      'wj-meta':  card.querySelector('.wine-meta'),
+      'wj-meta':  [card.querySelector('.wine-meta')].find(m => m && m.offsetParent) || null,  // skipped when hidden
       'wj-score': card.querySelector('.wine-score'),
     };
   }
