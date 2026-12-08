@@ -1699,11 +1699,15 @@
     padding: 14px 18px 14px 14px;
     margin-bottom: 12px;
   }
-  #screen-cellar .tag-shadow { display: none; }  /* the shadow now lives on the card itself */
-  #screen-cellar .tag-body {                   /* Ben's Paper card: near-black sweeping round to a deep brown */
+  #screen-cellar .tag-shadow { display: none; }
+  #screen-cellar .wine-card.is-white .tag-body {   /* white wines: black edging to the faintest green */
+    background: linear-gradient(169.63deg, rgba(1, 3, 0, 0.55) 33.22%, rgba(1, 11, 1, 0.55) 66.83%);
+    background: linear-gradient(in oklab 169.63deg, rgba(1, 3, 0, 0.55) 33.22%, rgba(1, 11, 1, 0.55) 66.83%);
+  }  /* the shadow now lives on the card itself */
+  #screen-cellar .tag-body {                   /* Ben's Paper card (red): black edging to the faintest wine red */
     display: block; position: absolute; inset: 0; z-index: -1; border-radius: 16px;
-    background: conic-gradient(from 180deg at 50% 55.76%, rgba(0, 0, 0, 0.55) 5.95%, rgba(16, 4, 0, 0.55) 42.12%);
-    background: conic-gradient(in oklab from 180deg at 50% 55.76%, rgba(0, 0, 0, 0.55) 5.95%, rgba(16, 4, 0, 0.55) 42.12%);
+    background: linear-gradient(169.63deg, rgba(5, 1, 1, 0.55) 33.22%, rgba(17, 1, 1, 0.55) 66.83%);
+    background: linear-gradient(in oklab 169.63deg, rgba(5, 1, 1, 0.55) 33.22%, rgba(17, 1, 1, 0.55) 66.83%);
     border: 1px solid rgba(214, 160, 90, 0.06);
     box-shadow: inset 0 1px 0 rgba(255, 214, 160, 0.07), 0 6px 20px rgba(0, 0, 0, 0.55);
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
@@ -2794,6 +2798,7 @@
 
   function buildCard(w) {
     const card = el('div', 'wine-card');
+    if (w.type === 'White' || w.type === 'Sparkling') card.classList.add('is-white');  // greener-black card
     card.dataset.id = w.id;
 
     const thumb = el('div', 'wine-thumb');
