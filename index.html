@@ -1374,17 +1374,16 @@
   html.vt-back #detail-back { view-transition-name: wj-back; }
   html.vt-back #btn-edit    { view-transition-name: wj-edit; }
   ::view-transition-group(wj-back), ::view-transition-group(wj-edit) { animation: none; }
-  html.vt-open::view-transition-new(wj-back) { animation: lampOn 0.7s ease-out 0.22s both; }
-  html.vt-open::view-transition-new(wj-edit) { animation: lampOn 0.7s ease-out 0.3s both; }
+  html.vt-open::view-transition-new(wj-back) { animation: lightOn 0.55s linear 0.38s both; }
+  html.vt-open::view-transition-new(wj-edit) { animation: lightOn 0.55s linear 0.38s both; }
   html.vt-back::view-transition-old(wj-back),
-  html.vt-back::view-transition-old(wj-edit) { animation: wjFadeOut 0.16s ease both; }
-  @keyframes lampOn {
-    0%   { opacity: 0; }
-    30%  { opacity: 0.75; }
-    42%  { opacity: 0.45; }
-    60%  { opacity: 0.9; }
-    72%  { opacity: 0.7; }
-    100% { opacity: 1; }
+  html.vt-back::view-transition-old(wj-edit) { animation: wjFadeOut 0.12s ease both; }
+  /* Not there at all while the page arrives, then switched on: a near-instant
+     appearance, a moment of glare as the light catches, and it settles */
+  @keyframes lightOn {
+    0%   { opacity: 0; filter: brightness(1.7) drop-shadow(0 0 10px rgba(255, 200, 120, 0.7)); }
+    6%   { opacity: 1; filter: brightness(1.7) drop-shadow(0 0 10px rgba(255, 200, 120, 0.7)); }
+    100% { opacity: 1; filter: brightness(1)   drop-shadow(0 0 0 rgba(255, 200, 120, 0)); }
   }
   @keyframes wjFadeOut { to { opacity: 0; } }
   @keyframes wjFadeIn  { from { opacity: 0; } }
