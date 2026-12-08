@@ -1713,13 +1713,22 @@
   #screen-cellar .wine-name { font-size: 17px; font-weight: 700; color: #F1E6D4; }
   #screen-cellar .wine-meta { font-size: 14px; color: #A8988A; }
   #screen-cellar .wine-vintage { font-size: 14px; font-weight: 500; color: #D6C6B0; }
-  /* Text lit by the bottle's glow (after tcosta.com/fragments): each line is filled with a circle of light
-     centred on the bottle, warm near it and fading towards a muted brown further right.
-     --reach breathes like a candle, and the glow behind the bottle breathes with it. */
+  /* Candlelight across the cards (after tcosta.com/fragments): each line of text is filled with a circle of
+     warm light that drifts slowly left and right (--lx), so the start or the end of the words falls into
+     shadow in turn, and breathes a little (--reach). The glow behind each bottle fades in and out on its own,
+     slower clock. Everything moves slowly on purpose: quick movement would turn into noise. */
   @property --reach { syntax: "<number>"; inherits: true; initial-value: 1; }
-  #screen-cellar .wine-card { --reach: 1; animation: textCandle 7s ease-in-out infinite; }
-  #screen-cellar .wine-card:nth-child(3n+2) { animation-duration: 8.3s; animation-delay: -2.1s; }
-  #screen-cellar .wine-card:nth-child(3n)   { animation-duration: 6.4s; animation-delay: -4.7s; }
+  @property --lx { syntax: "<length>"; inherits: true; initial-value: -32px; }
+  #screen-cellar .wine-card { --reach: 1; --lx: -32px;
+    animation: textSweep 19s ease-in-out infinite alternate, textCandle 7s ease-in-out infinite; }
+  /* The light passes down the list as a slow wave, rather than every card in lockstep */
+  #screen-cellar .wine-card:nth-child(4n+2) { animation-delay: -1.2s, -2.1s; }
+  #screen-cellar .wine-card:nth-child(4n+3) { animation-delay: -2.4s, -4.7s; }
+  #screen-cellar .wine-card:nth-child(4n)   { animation-delay: -3.6s, -1.3s; }
+  @keyframes textSweep {
+    0%   { --lx: -40px; }
+    100% { --lx: 230px; }
+  }
   @keyframes textCandle {
     0%   { --reach: 1; }
     13%  { --reach: 1.05; }
@@ -1736,16 +1745,25 @@
   #screen-cellar .wine-vintage { --c: #D6C6B0; --ly: -12px; }
   #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage {
     color: var(--c);                                     /* fallback if text fills aren't supported */
-    background-image: radial-gradient(circle at -32px var(--ly),
+    background-image: radial-gradient(circle at var(--lx) var(--ly),
       color-mix(in oklab, var(--c), #FFE0B0 25%) 0px,
-      var(--c) calc(100px * var(--reach)),
-      color-mix(in oklab, var(--c), #2A1C12 36%) calc(190px * var(--reach)),
-      color-mix(in oklab, var(--c), #2A1C12 55%) calc(270px * var(--reach)));
+      var(--c) calc(75px * var(--reach)),
+      color-mix(in oklab, var(--c), #2A1C12 36%) calc(160px * var(--reach)),
+      color-mix(in oklab, var(--c), #2A1C12 55%) calc(240px * var(--reach)));
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  #screen-cellar .wine-thumb::before { opacity: calc(0.82 + (var(--reach) - 0.95) * 1.6); }
-  @media (prefers-reduced-motion: reduce) { #screen-cellar .wine-card { animation: none; } }
+  /* Bottle glow: a long, slow fade in and out, each bottle on its own timing */
+  #screen-cellar .wine-thumb::before { animation: bottleGlow 12s ease-in-out infinite alternate; }
+  #screen-cellar .wine-card:nth-child(3n+2) .wine-thumb::before { animation-duration: 14.5s; animation-delay: -6s; }
+  #screen-cellar .wine-card:nth-child(3n) .wine-thumb::before   { animation-duration: 10.5s; animation-delay: -3s; }
+  @keyframes bottleGlow {
+    0%   { opacity: 1; }
+    100% { opacity: 0.3; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #screen-cellar .wine-card, #screen-cellar .wine-thumb::before { animation: none; }
+  }
   #screen-cellar .wine-score { font-family: "Permanent Marker", "Caveat", cursive; font-size: 20px; font-weight: 400; letter-spacing: 0.02em; color: #E3AE5C; }
   /* Buttons on the dark: smoky glass, light icons */
   #screen-cellar .glass { background: rgba(38, 32, 28, 0.55); border-color: rgba(255, 225, 185, 0.14);
