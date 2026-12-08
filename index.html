@@ -1707,17 +1707,12 @@
     display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55));
   }
-  #screen-cellar .tag-body {                   /* the glass: near-black, the faintest wine red */
+  #screen-cellar .tag-body {                   /* the glass: plain black, the same for every wine */
     display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -67px;
     border-radius: 16px; overflow: hidden;
-    background: linear-gradient(169.63deg, #050101 33.22%, #110101 66.83%);
-    background: linear-gradient(in oklab 169.63deg, #050101 33.22%, #110101 66.83%);
+    background: #000;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 154px 100% no-repeat, linear-gradient(#000, #000) left center / calc(100% - 153px) 100% no-repeat;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 154px 100% no-repeat, linear-gradient(#000, #000) left center / calc(100% - 153px) 100% no-repeat;
-  }
-  #screen-cellar .wine-card.is-white .tag-body {   /* white wines: green-black glass */
-    background: linear-gradient(169.63deg, #010300 33.22%, #010B01 66.83%);
-    background: linear-gradient(in oklab 169.63deg, #010300 33.22%, #010B01 66.83%);
   }
   /* Reflections on the glass, toned well down from the Paper design so text and bottle shots lead */
   #screen-cellar .tag-body::before {          /* the long highlight along the top of the body */
@@ -2823,7 +2818,6 @@
 
   function buildCard(w) {
     const card = el('div', 'wine-card');
-    if (w.type === 'White' || w.type === 'Sparkling') card.classList.add('is-white');  // greener-black card
     card.dataset.id = w.id;
 
     const thumb = el('div', 'wine-thumb');
