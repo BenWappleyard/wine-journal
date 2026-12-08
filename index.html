@@ -1740,6 +1740,8 @@
     overflow: visible;
   }
   #screen-cellar .wine-thumb img { filter: brightness(1.18) drop-shadow(0 0 6px rgba(255, 200, 130, 0.25)); }
+  /* On the dark, bottle shots show as they are (the white-melting blend would turn them black) */
+  #screen-cellar .wine-thumb img.is-web { mix-blend-mode: normal; }
   .wine-vintage {
     font-size: 14px; font-weight: 700; color: var(--ink);
     margin-top: 2px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
