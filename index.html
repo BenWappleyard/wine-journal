@@ -2729,7 +2729,7 @@
     const img = (src, cls = 'tag-img') => '<img class="' + cls + '" src="' + src + '" alt="" aria-hidden="true">';
     if (kind === 'vintage') return img('icon-sk-hourglass2.png?v=1');
     if (kind === 'colour') return img('icon-sk-glass.png?v=1');
-    if (kind === 'grape') return img('icon-sk-vine.png?v=1');
+    if (kind === 'grape') return img('icon-sk-vine.png?v=2');
     const c = (w.country || '').trim();
     const flag = FLAGS[c] || FLAGS[Object.keys(FLAGS).find(k => k.toLowerCase() === c.toLowerCase())];
     if (flag) return img('flags-sketch/' + flag + '.png?v=1', 'tag-img tag-flag-sk');
