@@ -1,4 +1,4 @@
-const CACHE = 'wine-journal-v101';
+const CACHE = 'wine-journal-v102';
 const ASSETS = [
   '.',
   'index.html',
@@ -29,9 +29,9 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Network first: always try for the latest version, keep a copy for offline use.
-// The app's own files are checked with GitHub every time ('no-cache'), so an update
-// shows up on the next launch instead of after the phone's 10-minute copy expires.
+// Network first, but never kept waiting: the app's own files are checked with GitHub
+// ('no-cache') so updates show on the next launch — and if GitHub hasn't answered
+// within a moment, the copy on the phone is used straight away (no white wait on launch).
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   // Video: let the browser fetch it itself (iPhones ask for it in pieces, which a copy can't answer)
@@ -40,13 +40,18 @@ self.addEventListener('fetch', e => {
   const request = sameSite
     ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
     : e.request;
-  e.respondWith(
-    fetch(request).then(r => {
-      if (r.ok) {
-        const clone = r.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
-      }
-      return r;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
-  );
+  const network = fetch(request).then(r => {
+    if (r.ok) {
+      const clone = r.clone();
+      caches.open(CACHE).then(c => c.put(e.request, clone));
+    }
+    return r;
+  });
+  e.respondWith((async () => {
+    const cached = sameSite ? await caches.match(e.request) : null;
+    if (!cached) return network.catch(() => caches.match('index.html'));
+    const quick = new Promise(res => setTimeout(() => res(null), 350));
+    const first = await Promise.race([network.catch(() => null), quick]);
+    return first || cached;      // fresh if GitHub answered quickly; otherwise the saved copy, instantly
+  })());
 });
