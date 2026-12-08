@@ -1665,16 +1665,26 @@
 
   /* Cards let a little of the stone through */
   /* Each wine: a card with a fine canvas texture and a dab of wax on the far corner. */
-  .tag-body, .tag-string, .tag-wax { display: none; }
+  .tag-body, .tag-shadow, .tag-string, .tag-wax { display: none; }
   #screen-cellar .wine-card {
     position: relative; isolation: isolate;
     background: none; border-radius: 0; overflow: visible;
-    padding: 14px 22px 14px 14px;
+    padding: 14px 30px 14px 14px;
     margin-bottom: 12px;
+  }
+  /* Tag shape: square on the left, a gentle trapezium taper at the score end */
+  #screen-cellar .tag-shadow {                 /* lifts the tag off the stone */
+    display: block; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+    transform: translateY(3px); filter: blur(5px);
+  }
+  #screen-cellar .tag-shadow::before {
+    content: ""; position: absolute; inset: 0; background: rgba(46, 34, 22, 0.26);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 16px) 100%, 0 100%);
   }
   #screen-cellar .tag-body {
     display: block; position: absolute; inset: 0; z-index: -1;
-    border-radius: 4px;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 16px) 100%, 0 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
     background: url("tag-texture.png?v=3") 0 0 / 256px 256px, rgba(244, 236, 220, 0.86);
     -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   }
@@ -2699,7 +2709,8 @@
 
     // Cellar-tag pieces: the tag itself, its string, and a dab of wax on the far end
     const tagBody = el('span', 'tag-body');
-    card.append(tagBody, thumb, info, score);
+    const tagShadow = el('span', 'tag-shadow');
+    card.append(tagShadow, tagBody, thumb, info, score);
     return card;
   }
 
