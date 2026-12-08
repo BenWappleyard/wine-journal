@@ -1693,24 +1693,49 @@
   /* Cards let a little of the stone through */
   /* Each wine: a card with a fine canvas texture and a dab of wax on the far corner. */
   .tag-body, .tag-shadow, .tag-string, .tag-wax { display: none; }
+  /* Each wine is a bottle lying on its side (Ben's Paper design a9V): base on the left, the neck running
+     off the right edge of the screen. The bottle is one dark shape: the body is a rounded block, the shoulder
+     and neck are a fixed 154px-wide outline on its right end, so it fits any phone width. */
   #screen-cellar .wine-card {
     position: relative; isolation: isolate;
     background: none; border-radius: 16px; overflow: visible;
-    padding: 14px 18px 14px 14px;
+    height: 92px; box-sizing: border-box;
+    padding: 0 90px 0 14px;                    /* text stays clear of the shoulder */
     margin-bottom: 12px;
   }
-  #screen-cellar .tag-shadow { display: none; }
-  #screen-cellar .wine-card.is-white .tag-body {   /* white wines: black edging to the faintest green */
-    background: linear-gradient(169.63deg, rgba(1, 3, 0, 0.55) 33.22%, rgba(1, 11, 1, 0.55) 66.83%);
-    background: linear-gradient(in oklab 169.63deg, rgba(1, 3, 0, 0.55) 33.22%, rgba(1, 11, 1, 0.55) 66.83%);
-  }  /* the shadow now lives on the card itself */
-  #screen-cellar .tag-body {                   /* Ben's Paper card (red): black edging to the faintest wine red */
-    display: block; position: absolute; inset: 0; z-index: -1; border-radius: 16px;
-    background: linear-gradient(169.63deg, rgba(5, 1, 1, 0.55) 33.22%, rgba(17, 1, 1, 0.55) 66.83%);
-    background: linear-gradient(in oklab 169.63deg, rgba(5, 1, 1, 0.55) 33.22%, rgba(17, 1, 1, 0.55) 66.83%);
-    border: 1px solid rgba(214, 160, 90, 0.06);
-    box-shadow: inset 0 1px 0 rgba(255, 214, 160, 0.07), 0 6px 20px rgba(0, 0, 0, 0.55);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  #screen-cellar .tag-shadow {                 /* holds the bottle and gives it a soft drop shadow */
+    display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55));
+  }
+  #screen-cellar .tag-body {                   /* the glass: near-black, the faintest wine red */
+    display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -67px;
+    border-radius: 16px; overflow: hidden;
+    background: linear-gradient(169.63deg, #050101 33.22%, #110101 66.83%);
+    background: linear-gradient(in oklab 169.63deg, #050101 33.22%, #110101 66.83%);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 154px 100% no-repeat, linear-gradient(#000, #000) left center / calc(100% - 153px) 100% no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 154px 100% no-repeat, linear-gradient(#000, #000) left center / calc(100% - 153px) 100% no-repeat;
+  }
+  #screen-cellar .wine-card.is-white .tag-body {   /* white wines: green-black glass */
+    background: linear-gradient(169.63deg, #010300 33.22%, #010B01 66.83%);
+    background: linear-gradient(in oklab 169.63deg, #010300 33.22%, #010B01 66.83%);
+  }
+  /* Reflections on the glass, toned well down from the Paper design so text and bottle shots lead */
+  #screen-cellar .tag-body::before {          /* the long highlight along the top of the body */
+    content: ""; position: absolute; left: 26px; right: 178px; top: 15px; height: 20px; border-radius: 10px;
+    background: linear-gradient(0deg, #D9D9D9 0%, #ABB2BB 25%, #A9B5C5 62%, #B5B5B5 100%);
+    filter: blur(9px); opacity: 0.14;
+  }
+  #screen-cellar .tag-body::after {           /* the glints where the shoulder turns */
+    content: ""; position: absolute; right: 0; top: 0; width: 154px; height: 92px;
+    background:
+      radial-gradient(5px 4px at 3.5px 45px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
+      radial-gradient(3px 4px at 36px 47px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
+      radial-gradient(12px 14px at 3.5px 43.5px, rgba(103, 107, 112, 0.5), rgba(103, 107, 112, 0) 100%);
+    filter: blur(3px); opacity: 0.3;
+  }
+  /* The score sits on the neck */
+  #screen-cellar .wine-card .wine-score, #screen-cellar .wine-card .wine-score-empty {
+    position: absolute; left: calc(100% - 28px); top: 50%; transform: translateY(-50%); line-height: 24px;
   }
   /* Written on the card in marker */
   #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage { font-family: "Alegreya Sans", "Alegreya Sans", system-ui, sans-serif; }
@@ -2819,7 +2844,8 @@
     // Cellar-tag pieces: the tag itself, its string, and a dab of wax on the far end
     const tagBody = el('span', 'tag-body');
     const tagShadow = el('span', 'tag-shadow');
-    card.append(tagShadow, tagBody, thumb, info, score);
+    tagShadow.append(tagBody);                  // the bottle shape sits inside its shadow
+    card.append(tagShadow, thumb, info, score);
     return card;
   }
 
