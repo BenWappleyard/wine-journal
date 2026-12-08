@@ -1735,9 +1735,13 @@
   .wax-amber { --wax: #B0702E; }
   .wax-port  { --wax: #5A1A1E; }
   /* Each bottle stands in its own soft pool of warm light, so dark glass reads in the dark */
-  #screen-cellar .wine-thumb {
-    background: radial-gradient(ellipse 70% 60% at 50% 55%, rgba(255, 214, 160, 0.30), rgba(255, 214, 160, 0.08) 55%, rgba(255, 214, 160, 0) 80%);
-    overflow: visible;
+  #screen-cellar .wine-thumb { background: transparent; overflow: visible; position: relative; isolation: isolate; }
+  #screen-cellar .wine-thumb::before {        /* a soft glow that fades to nothing well before its edge */
+    content: ""; position: absolute; left: 50%; top: 50%; width: 92px; height: 104px;
+    transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side,
+      rgba(255, 210, 150, 0.17) 0%, rgba(255, 210, 150, 0.11) 30%, rgba(255, 210, 150, 0.05) 55%,
+      rgba(255, 210, 150, 0.015) 78%, rgba(255, 210, 150, 0) 100%);
   }
   #screen-cellar .wine-thumb img { filter: brightness(1.18) drop-shadow(0 0 6px rgba(255, 200, 130, 0.25)); }
   /* On the dark, bottle shots show as they are (the white-melting blend would turn them black) */
