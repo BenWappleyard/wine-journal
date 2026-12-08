@@ -1367,24 +1367,13 @@
   html.vt-open::view-transition-new(root)  { animation: none; }
   html.vt-back::view-transition-old(root)  { animation: wjFadeOut 0.2s ease both; }
   html.vt-back::view-transition-new(root)  { animation: wjReturn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  /* Back and Edit don't travel with the page: they stay put and come on like
-     lamps once the page has settled — a soft rise in light with a slight flicker */
-  html.vt-open #detail-back { view-transition-name: wj-back; }
-  html.vt-open #btn-edit    { view-transition-name: wj-edit; }
-  html.vt-back #detail-back { view-transition-name: wj-back; }
-  html.vt-back #btn-edit    { view-transition-name: wj-edit; }
-  ::view-transition-group(wj-back), ::view-transition-group(wj-edit) { animation: none; }
-  html.vt-open::view-transition-new(wj-back) { animation: lightOn 0.55s linear 0.38s both; }
-  html.vt-open::view-transition-new(wj-edit) { animation: lightOn 0.55s linear 0.38s both; }
-  html.vt-back::view-transition-old(wj-back),
-  html.vt-back::view-transition-old(wj-edit) { animation: wjFadeOut 0.12s ease both; }
-  /* Not there at all while the page arrives, then switched on: a near-instant
-     appearance, a moment of glare as the light catches, and it settles */
-  @keyframes lightOn {
-    0%   { opacity: 0; filter: brightness(1.7) drop-shadow(0 0 10px rgba(255, 200, 120, 0.7)); }
-    6%   { opacity: 1; filter: brightness(1.7) drop-shadow(0 0 10px rgba(255, 200, 120, 0.7)); }
-    100% { opacity: 1; filter: brightness(1)   drop-shadow(0 0 0 rgba(255, 200, 120, 0)); }
-  }
+  /* Back and Edit take no part in the page's arrival: they're simply not there,
+     then appear once it has settled — a soft switch-on, no movement. */
+  html.vt-open #detail-back, html.vt-open #btn-edit,
+  html.vt-back #detail-back, html.vt-back #btn-edit { visibility: hidden; }
+  #detail-back.appear, #btn-edit.appear { animation: appear 0.4s ease-out both; }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #detail-back.appear, #btn-edit.appear { animation: none; } }
   @keyframes wjFadeOut { to { opacity: 0; } }
   @keyframes wjFadeIn  { from { opacity: 0; } }
   @keyframes wjRecede  { to { opacity: 0; transform: scale(0.96); } }
@@ -2920,6 +2909,10 @@
     vt.finished.finally(() => {
       nameParts(to, from, false);
       document.documentElement.classList.remove('vt-open');
+      for (const b of [document.getElementById('detail-back'), document.getElementById('btn-edit')]) {
+        b.classList.remove('appear'); void b.offsetWidth; b.classList.add('appear');
+        setTimeout(() => b.classList.remove('appear'), 450);
+      }
     });
   }
 
