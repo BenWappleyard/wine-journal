@@ -79,13 +79,13 @@
 
   html {
     height: 100%;
-    background: var(--ground);
+    background: #0D0B0A;      /* the cellar's charcoal, right up under the iPhone's status bar */
   }
   body {
     height: 100%;
     min-height: -webkit-fill-available;
     overflow: hidden;
-    background: var(--ground);
+    background: #0D0B0A;
   }
 
   body {
@@ -1706,9 +1706,9 @@
   }
   #screen-cellar .tag-body {                   /* dark, rounded, lit faintly from above */
     display: block; position: absolute; inset: 0; z-index: -1; border-radius: 16px;
-    background: linear-gradient(180deg, rgba(52, 40, 32, 0.82) 0%, rgba(30, 24, 20, 0.86) 100%);
-    border: 1px solid rgba(214, 160, 90, 0.13);
-    box-shadow: inset 0 1px 0 rgba(255, 214, 160, 0.10);
+    background: linear-gradient(180deg, rgba(74, 58, 46, 0.55) 0%, rgba(48, 38, 31, 0.55) 100%);
+    border: 1px solid rgba(214, 160, 90, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 214, 160, 0.07);
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
   /* Written on the card in marker */
@@ -1734,7 +1734,12 @@
   .wax-gold  { --wax: #C5A14E; }
   .wax-amber { --wax: #B0702E; }
   .wax-port  { --wax: #5A1A1E; }
-  #screen-cellar .wine-thumb { background: transparent; }
+  /* Each bottle stands in its own soft pool of warm light, so dark glass reads in the dark */
+  #screen-cellar .wine-thumb {
+    background: radial-gradient(ellipse 70% 60% at 50% 55%, rgba(255, 214, 160, 0.30), rgba(255, 214, 160, 0.08) 55%, rgba(255, 214, 160, 0) 80%);
+    overflow: visible;
+  }
+  #screen-cellar .wine-thumb img { filter: brightness(1.18) drop-shadow(0 0 6px rgba(255, 200, 130, 0.25)); }
   .wine-vintage {
     font-size: 14px; font-weight: 700; color: var(--ink);
     margin-top: 2px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
