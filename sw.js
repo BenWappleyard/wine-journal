@@ -1,4 +1,4 @@
-const CACHE = 'wine-journal-v97';
+const CACHE = 'wine-journal-v98';
 const ASSETS = [
   '.',
   'index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   'icon-180.png',
   'stone.jpg',
   'tag-texture.png',
+  'intro-first.jpg',
   'icon-vintage.png',
   'icon-grape.png',
   'icon-grape-white.png',
@@ -33,6 +34,8 @@ self.addEventListener('activate', e => {
 // shows up on the next launch instead of after the phone's 10-minute copy expires.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // Video: let the browser fetch it itself (iPhones ask for it in pieces, which a copy can't answer)
+  if (e.request.headers.has('range') || /\.mp4($|\?)/.test(e.request.url)) return;
   const sameSite = new URL(e.request.url).origin === self.location.origin;
   const request = sameSite
     ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
