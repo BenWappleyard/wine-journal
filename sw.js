@@ -1,4 +1,4 @@
-const CACHE = 'wine-journal-v122';
+const CACHE = 'wine-journal-v123';
 const ASSETS = [
   '.',
   'index.html',
