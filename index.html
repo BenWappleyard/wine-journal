@@ -1766,6 +1766,28 @@
   /* Glow behind each bottle shot: steady, and as bright as that bottle's place under the light */
   #screen-cellar .wine-thumb::before { opacity: calc(0.35 + 0.65 * var(--lit, 0.55)); }
   @media (prefers-reduced-motion: reduce) { #screen-cellar .wine-card { animation: none; } }
+  /* ── EXPERIMENT: THE BOTTLE SHOT IS THE BOTTLE ─────────
+     Where a wine has a clean bottle shot, that photo replaces the drawn bottle: it lies on its side
+     on the right, base towards the text, neck running off the edge of the screen. Wines with only
+     your own photo (or none) keep the drawn bottle. Lit by the same light from the top. */
+  #screen-cellar .wine-card:has(img.is-web) .tag-shadow { display: none; }
+  #screen-cellar .wine-card:has(img.is-web) { padding-right: calc(100% - 204px); }
+  #screen-cellar .wine-card:has(img.is-web) .wine-thumb {
+    position: absolute; left: 196px; top: 50%; width: 0; height: 0;
+  }
+  #screen-cellar .wine-card:has(img.is-web) .wine-thumb::before { display: none; }
+  #screen-cellar .wine-card .wine-thumb img.is-web { transition: none; }
+  #screen-cellar .wine-card:has(img.is-web) .wine-thumb img.is-web {
+    position: absolute; width: 142px; height: 341px; max-width: none; left: 100px; top: -170.5px;
+    object-fit: contain; transform: rotate(90deg);          /* neck to the right */
+    filter: brightness(calc(0.72 + 0.5 * var(--lit, 0.55)));
+  }
+  /* the score moves off the bottle, onto the year's line */
+  #screen-cellar .wine-card:has(img.is-web) .wine-score,
+  #screen-cellar .wine-card:has(img.is-web) .wine-score-empty {
+    right: auto; left: 66px; top: calc(50% + 11px);
+  }
+
   /* ── WINE PAGE TYPE: Old Standard TT for everything printed; your own entries stay handwritten ── */
   #screen-detail, #screen-detail * { font-family: "Old Standard TT", "Alegreya Sans", serif; }
   #screen-detail .detail-note,
