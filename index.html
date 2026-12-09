@@ -4033,7 +4033,7 @@
   // one in a big white square). Trim the empty space, then stand every bottle at the
   // same height in the same frame, and keep that copy with the wine.
   const TIDY_W = 750, TIDY_H = 1800, TIDY_PAD = 30;   // sharp enough for the full-screen view
-  const TIDY_VERSION = 3;   // 3: see-through background
+  const TIDY_VERSION = 4;   // 3: see-through background; 4: soft, darkened edge (no pale outline)
 
   function loadCorsImage(src) {
     return new Promise(resolve => {
@@ -4088,6 +4088,38 @@
     }
     const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
     if (x1 < 0 || bh < H * 0.2 || bh / bw < 1.2) { freeCanvas(c); return null; }   // no clear bottle found
+    // Soften the cut-out edge so no pale outline is left from the shop's background: measure how
+    // far each bottle pixel is from the background, then fade and darken the outermost few pixels.
+    const R = Math.max(3, Math.round(Math.max(W, H) / 450));   // edge band, ~3–4px
+    const dist = new Uint16Array(W * H);
+    for (let k = 0; k < W * H; k++) dist[k] = seen[k] ? 0 : 999;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {         // two-pass distance from background
+      const k = y * W + x; if (!dist[k]) continue;
+      let m = dist[k];
+      if (x > 0) m = Math.min(m, dist[k - 1] + 2);
+      if (y > 0) m = Math.min(m, dist[k - W] + 2);
+      if (x > 0 && y > 0) m = Math.min(m, dist[k - W - 1] + 3);
+      if (x < W - 1 && y > 0) m = Math.min(m, dist[k - W + 1] + 3);
+      dist[k] = m;
+    }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+      const k = y * W + x; if (!dist[k]) continue;
+      let m = dist[k];
+      if (x < W - 1) m = Math.min(m, dist[k + 1] + 2);
+      if (y < H - 1) m = Math.min(m, dist[k + W] + 2);
+      if (x < W - 1 && y < H - 1) m = Math.min(m, dist[k + W + 1] + 3);
+      if (x > 0 && y < H - 1) m = Math.min(m, dist[k + W - 1] + 3);
+      dist[k] = m;
+    }
+    for (let k = 0; k < W * H; k++) {
+      const dd = dist[k] / 2;                                           // in pixels
+      if (!dd || dd > R) continue;
+      const t = Math.min(1, (dd - 0.5) / R), i = k * 4;
+      const ease = t * t * (3 - 2 * t);
+      px[i + 3] = Math.round(px[i + 3] * ease);                         // fade out towards the edge
+      const dark = 0.55 + 0.45 * ease;                                  // and darken the pale fringe
+      px[i] *= dark; px[i + 1] *= dark; px[i + 2] *= dark;
+    }
     ctx.putImageData(d, 0, 0);
     // Stand it in the standard frame, same height every time
     const out = document.createElement('canvas'); out.width = TIDY_W; out.height = TIDY_H;
