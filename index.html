@@ -1993,14 +1993,18 @@
   /* Down the stairs and into the dark: the view sinks slowly towards the black hole at the
      centre of the stairwell (50% across, 71% down the frame) while darkness closes in. */
   #intro video, #intro .intro-still { transform-origin: 50% 71%; }
-  #intro.sinking video, #intro.sinking .intro-still { animation: sinkIn 4.6s cubic-bezier(0.55, 0, 0.9, 0.45) forwards; }
-  @keyframes sinkIn { from { transform: scale(1); } to { transform: scale(7); } }
+  /* One slow, steady push in for the whole descent: constant speed, so it never lurches */
+  #intro.sinking video, #intro.sinking .intro-still { animation: sinkIn var(--sink, 3.6s) linear forwards; }
+  @keyframes sinkIn { from { transform: scale(1); } to { transform: scale(2.3); } }
   #intro .intro-dark {
     position: absolute; inset: 0; pointer-events: none; opacity: 0;
     background: radial-gradient(circle at 50% 71%, rgba(0, 0, 0, 0.6) 0%, #000 55%);
   }
-  #intro.sinking .intro-dark { animation: intoDark 4.6s ease-in forwards; }
-  @keyframes intoDark { 0%, 30% { opacity: 0; } 100% { opacity: 1; } }
+  /* The dark gathers gradually through the second half, fully black just as the stairs end */
+  #intro.sinking .intro-dark { animation: intoDark var(--sink, 3.6s) linear forwards; }
+  @keyframes intoDark {
+    0%, 38% { opacity: 0; } 52% { opacity: 0.1; } 66% { opacity: 0.3; } 80% { opacity: 0.6; } 92% { opacity: 0.88; } 100% { opacity: 1; }
+  }
 
   /* The cellar waits in the dark, then a light catches, flickers and settles; the bottles
      appear from the top down, nearest the light first, and the buttons come last. */
@@ -2022,7 +2026,7 @@
 <!-- Intro: plays once each time the app opens; a tap skips it -->
 <div id="intro" aria-hidden="true">
   <img class="intro-still" src="intro-first.jpg?v=2" alt="">
-  <video id="intro-video" src="intro.mp4?v=2" poster="intro-first.jpg?v=2" muted playsinline webkit-playsinline preload="auto"></video>
+  <video id="intro-video" src="intro.mp4?v=3" poster="intro-first.jpg?v=2" muted playsinline webkit-playsinline preload="auto"></video>
   <div class="intro-dark"></div>
 </div>
 
@@ -4912,11 +4916,13 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     cellar.classList.add('lights-off');
     let sinking = false, ended = false;
 
-    function sink() {                                          // start the slow zoom into the dark
+    function sink() {                                          // the slow push into the dark lasts as long as the stairs
       if (sinking) return;
       sinking = true;
+      const d = isFinite(video.duration) && video.duration > 1 ? video.duration : 3.6;
+      intro.style.setProperty('--sink', d + 's');
       intro.classList.add('sinking');
-      setTimeout(() => finish(false), 4600 + 500);            // fully dark, then a beat of nothing
+      setTimeout(() => finish(false), d * 1000 + 600);        // fully dark, then a beat of nothing
     }
     function lightsOn(quick) {
       const cards = [...cellar.querySelectorAll('#cellar-list .wine-card')];
@@ -4943,7 +4949,7 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     video.addEventListener('error', sink);                     // no video: sink into the still picture
     const p = video.play();
     if (p && p.catch) p.catch(sink);
-    setTimeout(sink, 900);                                     // in case the video is slow to start
+    setTimeout(sink, 1500);                                    // in case the video is slow to start
     setTimeout(() => finish(true), 9000);                      // never longer than this, whatever happens
   })();
 
