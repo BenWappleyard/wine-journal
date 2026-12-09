@@ -1990,12 +1990,40 @@
     position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   }
   #intro.done { opacity: 0; pointer-events: none; }
+  /* Down the stairs and into the dark: the view sinks slowly towards the black hole at the
+     centre of the stairwell (50% across, 71% down the frame) while darkness closes in. */
+  #intro video, #intro .intro-still { transform-origin: 50% 71%; }
+  #intro.sinking video, #intro.sinking .intro-still { animation: sinkIn 4.6s cubic-bezier(0.55, 0, 0.9, 0.45) forwards; }
+  @keyframes sinkIn { from { transform: scale(1); } to { transform: scale(7); } }
+  #intro .intro-dark {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 71%, rgba(0, 0, 0, 0.6) 0%, #000 55%);
+  }
+  #intro.sinking .intro-dark { animation: intoDark 4.6s ease-in forwards; }
+  @keyframes intoDark { 0%, 30% { opacity: 0; } 100% { opacity: 1; } }
+
+  /* The cellar waits in the dark, then a light catches, flickers and settles; the bottles
+     appear from the top down, nearest the light first, and the buttons come last. */
+  #screen-cellar.lights-off::before { opacity: 0; animation: none; }
+  #screen-cellar.lights-off .wine-card,
+  #screen-cellar.lights-off .cellar-header,
+  #screen-cellar.lights-off .float-controls { opacity: 0; }
+  #screen-cellar.lights-on::before {
+    animation: lightCatch 1.8s ease-out, roomLight 11s ease-in-out 1.8s infinite alternate;
+  }
+  @keyframes lightCatch {
+    0% { opacity: 0; } 12% { opacity: 0.45; } 20% { opacity: 0.15; } 34% { opacity: 0.7; }
+    44% { opacity: 0.4; } 62% { opacity: 0.95; } 76% { opacity: 0.75; } 100% { opacity: 0.85; }
+  }
+  #screen-cellar.lights-on .cellar-header,
+  #screen-cellar.lights-on .float-controls { transition: opacity 0.8s ease 1.6s; }
 </style>
 
 <!-- Intro: plays once each time the app opens; a tap skips it -->
 <div id="intro" aria-hidden="true">
   <img class="intro-still" src="intro-first.jpg?v=2" alt="">
   <video id="intro-video" src="intro.mp4?v=2" poster="intro-first.jpg?v=2" muted playsinline webkit-playsinline preload="auto"></video>
+  <div class="intro-dark"></div>
 </div>
 
 <!-- ═══════════════════════════════════════════════════
@@ -4873,24 +4901,50 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
   loadCellar();
 
   // ── INTRO ────────────────────────────────────────────
+  // Down the stairs, sinking into the dark hole at their centre until the screen is black;
+  // a moment of darkness; then a light catches in the cellar and the bottles appear.
   (function () {
     const intro = document.getElementById('intro');
     const video = document.getElementById('intro-video');
-    let ended = false;
-    function finish() {
+    const cellar = document.getElementById('screen-cellar');
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { intro.remove(); return; }
+    cellar.classList.add('lights-off');
+    let sinking = false, ended = false;
+
+    function sink() {                                          // start the slow zoom into the dark
+      if (sinking) return;
+      sinking = true;
+      intro.classList.add('sinking');
+      setTimeout(() => finish(false), 4600 + 500);            // fully dark, then a beat of nothing
+    }
+    function lightsOn(quick) {
+      const cards = [...cellar.querySelectorAll('#cellar-list .wine-card')];
+      cards.forEach((c, i) => {                                // top to bottom, nearest the light first
+        c.style.transition = `opacity 0.7s ease ${quick ? 0.1 : 0.55 + i * 0.12}s`;
+      });
+      cellar.classList.remove('lights-off');
+      cellar.classList.add('lights-on');
+      setTimeout(() => {
+        cards.forEach(c => { c.style.transition = ''; });
+        cellar.classList.remove('lights-on');
+      }, 3500);
+    }
+    function finish(quick) {
       if (ended) return;
       ended = true;
-      intro.classList.add('done');
+      intro.style.transition = 'opacity ' + (quick ? '0.5s' : '0.25s') + ' ease';
+      intro.classList.add('done');                             // black gives way to the dark cellar
+      lightsOn(quick);
       setTimeout(() => { intro.remove(); }, 800);
     }
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { finish(); return; }
-    intro.addEventListener('pointerdown', finish);          // a tap skips it
-    video.addEventListener('ended', finish);
-    video.addEventListener('error', finish);
+    intro.addEventListener('pointerdown', () => finish(true)); // a tap skips it
+    video.addEventListener('playing', sink);
+    video.addEventListener('error', sink);                     // no video: sink into the still picture
     const p = video.play();
-    if (p && p.catch) p.catch(() => setTimeout(finish, 600)); // if the phone won't play it, don't get stuck
-    setTimeout(finish, 7000);                                 // never longer than this, whatever happens
+    if (p && p.catch) p.catch(sink);
+    setTimeout(sink, 900);                                     // in case the video is slow to start
+    setTimeout(() => finish(true), 9000);                      // never longer than this, whatever happens
   })();
 
   // ── PUT THE PAGE BACK AFTER THE KEYBOARD CLOSES ──────
