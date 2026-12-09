@@ -22,7 +22,7 @@
 <link rel="apple-touch-startup-image" href="launch/1260x2736.jpg" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="launch/1080x2340.jpg" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&family=Old+Standard+TT&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&family=Old+Standard+TT:wght@400;700&display=swap" media="print" onload="this.media='all'">
 
 <style>
   :root {
@@ -1791,6 +1791,16 @@
   }
   @media (prefers-reduced-motion: reduce) {
     #screen-cellar .wine-card, #screen-cellar .wine-thumb::before { animation: none; }
+  }
+  /* ── WINE PAGE TYPE: Old Standard TT for everything printed; your own entries stay handwritten ── */
+  #screen-detail, #screen-detail * { font-family: "Old Standard TT", "Alegreya Sans", serif; }
+  #screen-detail .detail-note,
+  #screen-detail .detail-meta-cell-val, #screen-detail .detail-meta-cell-val *,
+  #screen-detail .detail-est { font-family: "Caveat", "Alegreya Sans", cursive; }
+  #screen-detail .detail-name { font-weight: 400; }          /* matches the names on the bottles */
+  #screen-detail .detail-score-big { font-weight: 400; }
+  #screen-detail .tag {                                     /* wine tags: small printed capitals */
+    text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; font-weight: 400;
   }
   #screen-cellar .wine-score { font-family: "Caveat", "Alegreya Sans", cursive; font-size: 26px; font-weight: 500; letter-spacing: 0.01em; color: #E3AE5C; }  /* same hand as the wine page */
   /* Buttons on the dark: smoky glass, light icons */
