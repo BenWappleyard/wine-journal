@@ -14,7 +14,10 @@ wrong colour ("the fade issue").
 ## Bottle shots must be clean cut-outs (Ben's standing rule)
 `tidyBottle()` cuts every web bottle shot out of the shop's background. It must leave only the bottle:
 - no pale outline from the background (the edge band is faded and darkened);
-- no shop shadow beside or under the bottle (grey, steadily-darkening pixels are peeled off up to the
-  bottle's sharp edge; flat-toned labels are left alone).
+- no shop shadow cast to one side of the bottle (a grey, steadily-darkening band up to the bottle's sharp
+  edge is removed only when it appears on one side of a row and not the other, so grey/clear glass, which
+  shades the same on both sides, is kept; flat-toned labels are left alone).
+- Never at the cost of the bottle itself: if in doubt, keep pixels. A peel that ate clear bottles looked
+  "very broken" to Ben (v5).
 When changing the cut-out, test with a packshot that has a soft drop shadow and a white/cream label that
 touches the bottle's edge, and bump `TIDY_VERSION` so existing wines are re-cut once.

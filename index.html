@@ -4026,7 +4026,7 @@
   // one in a big white square). Trim the empty space, then stand every bottle at the
   // same height in the same frame, and keep that copy with the wine.
   const TIDY_W = 750, TIDY_H = 1800, TIDY_PAD = 30;   // sharp enough for the full-screen view
-  const TIDY_VERSION = 5;   // 3: see-through background; 4: soft edge; 5: shop shadows removed
+  const TIDY_VERSION = 6;   // 3: see-through background; 4: soft edge; 5–6: one-sided shop shadows removed
 
   function loadCorsImage(src) {
     return new Promise(resolve => {
@@ -4071,38 +4071,33 @@
       if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y);
       if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1);
     }
-    // Shop shadows: many packshots have a soft grey shadow beside or under the bottle, which the
-    // flood above keeps because it isn't quite background-coloured. Peel it off: from the edge of
-    // what's left, walk inwards along each row (and up each column from the bottom) while pixels
-    // are grey, fairly light and getting steadily darker — the way a shadow deepens towards the
-    // bottle — and stop at the bottle's own sharp edge. A label is flat in tone, so it's left alone.
+    // Shop shadows: many packshots have a soft grey shadow cast to one side of the bottle, which the
+    // flood above keeps because it isn't quite background-coloured. On each row, measure from both
+    // edges how far a grey, steadily-darkening band runs inwards before the bottle's own sharp edge.
+    // A shadow sits on ONE side only, so it's removed only when one side has such a band and the
+    // other doesn't. Grey glass (clear bottles) shades the same way on both sides, so it is kept.
     const lum = i => 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
     const grey = i => Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) < 22;
-    const peel = (k0, step, n0) => {                     // k0: first kept pixel, step: inward
+    const band = (k0, step, n0) => {                     // how many pixels of shadow, from k0 inwards
       let k = k0, n = 0, first = lum(k0 * 4), last = first;
       while (n < n0 && !seen[k]) {
         const i = k * 4, L = lum(i);
-        if (!grey(i) || L < 80 || L > last + 3) break;
+        if (!grey(i) || L < 110 || L > last + 3) break;
         last = L; k += step; n++;
       }
-      const sharp = !seen[k] && (Math.abs(lum(k * 4) - last) >= 18 || !grey(k * 4));   // the bottle's own edge
-      if (n >= 2 && first - last >= 18 && (sharp || n >= n0)) {
-        for (let j = 0, kk = k0; j < n; j++, kk += step) seen[kk] = 1;
-      }
+      const sharp = !seen[k] && (Math.abs(lum(k * 4) - last) >= 22 || !grey(k * 4));
+      return (n >= 3 && first - last >= 18 && sharp) ? n : 0;
     };
-    const maxRow = Math.round(W * 0.18), maxCol = Math.round(H * 0.08);
+    const maxRow = Math.round(W * 0.18);
     for (let y = 0; y < H; y++) {
       let a = -1, b = -1;
       for (let x = 0; x < W; x++) if (!seen[y * W + x]) { a = x; break; }
       if (a < 0) continue;
       for (let x = W - 1; x >= 0; x--) if (!seen[y * W + x]) { b = x; break; }
-      peel(y * W + a, 1, Math.min(maxRow, b - a));
-      if (!seen[y * W + b]) peel(y * W + b, -1, Math.min(maxRow, b - a));
-    }
-    for (let x = 0; x < W; x++) {                         // shadows on the floor, under the base
-      let b = -1;
-      for (let y = H - 1; y >= 0; y--) if (!seen[y * W + x]) { b = y; break; }
-      if (b >= 0) peel(b * W + x, -W, maxCol);
+      const lim = Math.min(maxRow, Math.floor((b - a) / 3));
+      const nL = band(y * W + a, 1, lim), nR = band(y * W + b, -1, lim);
+      if (nL && nR < nL * 0.25) for (let j = 0; j < nL; j++) seen[y * W + a + j] = 1;
+      else if (nR && nL < nR * 0.25) for (let j = 0; j < nR; j++) seen[y * W + b - j] = 1;
     }
 
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -4144,7 +4139,7 @@
       const t = Math.min(1, (dd - 0.5) / R), i = k * 4;
       const ease = t * t * (3 - 2 * t);
       px[i + 3] = Math.round(px[i + 3] * ease);                         // fade out towards the edge
-      const dark = 0.55 + 0.45 * ease;                                  // and darken the pale fringe
+      const dark = 0.82 + 0.18 * ease;                                  // and tone down the pale fringe a little
       px[i] *= dark; px[i + 1] *= dark; px[i + 2] *= dark;
     }
     ctx.putImageData(d, 0, 0);
