@@ -2579,11 +2579,25 @@
 
   let navTimer = null;
 
+  // ── TOP OF THE SCREEN MATCHES THE PAGE ────────────────
+  // The strip behind the iPhone's clock is painted from the page's own colour settings, not the
+  // screen you're on. So every time the screen changes, read that screen's background and hand it
+  // to the phone (theme colour + page background). Any new screen gets this for free.
+  function matchTopToScreen(sc) {
+    if (!sc) return;
+    let col = getComputedStyle(sc).backgroundColor;
+    if (!col || col === 'transparent' || col === 'rgba(0, 0, 0, 0)') col = '#0D0B0A';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', col));
+    document.documentElement.style.background = col;
+    document.body.style.background = col;
+  }
+
   function navigate(to, back = false) {
     if (typeof resetPageShift === 'function') { const a = document.activeElement; if (a && a.blur) a.blur(); setTimeout(resetPageShift, 60); }
     const from = screens[current];
     const target = screens[to];
     if (from === target) return;
+    matchTopToScreen(target);
 
     // Finish any transition still running, so quick taps don't leave screens half-way
     if (navTimer) {
@@ -2652,6 +2666,7 @@
       sc.style.transition = '';
     });
     current = to;
+    matchTopToScreen(screens[to]);
   }
 
   // ── SAVED WINES (stored on this phone in IndexedDB) ──
@@ -3025,6 +3040,7 @@
     target.offsetWidth;
     [from, target].forEach(sc => { sc.style.transition = ''; });
     current = to;
+    matchTopToScreen(target);
   }
 
   function onScreen(el) {
