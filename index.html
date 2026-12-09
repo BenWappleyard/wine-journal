@@ -1578,6 +1578,7 @@
     transition: opacity 0.35s ease, transform 0.35s ease;
   }
   .month-pill.show { opacity: 1; transform: none; transition-duration: 0.18s; }
+  .month-pill { display: none !important; }   /* parked: off until it's redesigned */
   #screen-cellar.searching .month-pill { opacity: 0; }
   #month-pill-text { display: inline-block; }
   .month-pill-swap { animation: monthSwap 0.22s ease; }
@@ -2978,7 +2979,7 @@
     monthHide = setTimeout(() => monthPill.classList.remove('show'), 1000);
   }
   cellarList.addEventListener('scroll', () => {
-    if (!monthTick) { monthTick = true; requestAnimationFrame(updateMonthPill); }
+    // (month label while scrolling: switched off for now — Ben likes the idea, the look needs redoing)
     if (!lightTick) { lightTick = true; requestAnimationFrame(lightBottles); }
     tuckButtons();
   }, { passive: true });
