@@ -1655,42 +1655,15 @@
   /* ── DARK CELLAR (home) ───────────────────────────────
      Charcoal-black, with faint streaks of candlelight that drift and flicker. */
   #screen-cellar { background: #0D0B0A; }
-  #screen-cellar::before, #screen-cellar::after {
-    content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
-    will-change: transform, opacity;
+  /* One light in the room, hanging just above the top of the screen: a faint warm wash that
+     fades away down the page. It is the same light the bottles' reflections answer to. */
+  #screen-cellar::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse 120% 60% at 50% -15%,
+      rgba(214, 150, 70, 0.11) 0%, rgba(214, 150, 70, 0.05) 40%, rgba(214, 150, 70, 0) 75%);
+    animation: roomLight 11s ease-in-out infinite alternate;
   }
-  #screen-cellar::before {                 /* two long, soft streaks of amber light */
-    background:
-      radial-gradient(ellipse 70% 9% at 30% 32%, rgba(214, 150, 60, 0.16), rgba(214, 150, 60, 0) 70%),
-      radial-gradient(ellipse 60% 8% at 70% 66%, rgba(180, 86, 28, 0.15), rgba(180, 86, 28, 0) 70%),
-      radial-gradient(ellipse 50% 30% at 50% 0%, rgba(214, 150, 60, 0.10), rgba(214, 150, 60, 0) 70%);
-    transform: rotate(-14deg);
-    animation: streakA 26s ease-in-out infinite alternate, flickerA 7s linear infinite;
-  }
-  #screen-cellar::after {                  /* a third, deeper ember streak on its own rhythm */
-    background: radial-gradient(ellipse 65% 7% at 55% 48%, rgba(196, 98, 34, 0.12), rgba(196, 98, 34, 0) 70%);
-    transform: rotate(10deg);
-    animation: streakB 33s ease-in-out infinite alternate, flickerB 9.3s linear infinite;
-  }
-  @keyframes streakA {
-    0%   { transform: rotate(-14deg) translate(0, 0); }
-    50%  { transform: rotate(-11deg) translate(4%, 3%); }
-    100% { transform: rotate(-16deg) translate(-3%, -2%); }
-  }
-  @keyframes streakB {
-    0%   { transform: rotate(10deg) translate(0, 0); }
-    100% { transform: rotate(7deg) translate(-5%, 4%); }
-  }
-  @keyframes flickerA {
-    0% { opacity: .85; } 7% { opacity: 1; } 11% { opacity: .7; } 19% { opacity: .95; } 31% { opacity: .78; }
-    36% { opacity: .92; } 52% { opacity: .66; } 58% { opacity: .9; } 71% { opacity: 1; } 79% { opacity: .74; }
-    88% { opacity: .93; } 100% { opacity: .85; }
-  }
-  @keyframes flickerB {
-    0% { opacity: .6; } 13% { opacity: .9; } 18% { opacity: .55; } 33% { opacity: .85; } 46% { opacity: .7; }
-    61% { opacity: 1; } 67% { opacity: .62; } 84% { opacity: .88; } 100% { opacity: .6; }
-  }
-  @media (prefers-reduced-motion: reduce) { #screen-cellar::after { animation: none; } }
+  @keyframes roomLight { 0% { opacity: 0.85; } 100% { opacity: 1; } }   /* breathes, barely */
   @media (prefers-reduced-motion: reduce) { #screen-cellar::before { animation: none; } }
 
   /* Cards let a little of the stone through */
@@ -1708,12 +1681,12 @@
   }
   #screen-cellar .tag-shadow {                 /* holds the bottle and gives it a soft drop shadow */
     display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55));
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
   }
   #screen-cellar .tag-body {                   /* the glass: plain black, the same for every wine */
     display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -122px;  /* only a sliver of neck on screen */
     border-radius: 16px; overflow: hidden;
-    background: #000;
+    background: #070605;                       /* only a shade darker than the room */
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 174px 104px no-repeat, linear-gradient(#000, #000) left center / calc(100% - 173px) 100% no-repeat;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 174px 104px no-repeat, linear-gradient(#000, #000) left center / calc(100% - 173px) 100% no-repeat;
   }
@@ -1781,17 +1754,9 @@
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  /* Bottle glow: a long, slow fade in and out, each bottle on its own timing */
-  #screen-cellar .wine-thumb::before { animation: bottleGlow 12s ease-in-out infinite alternate; }
-  #screen-cellar .wine-card:nth-child(3n+2) .wine-thumb::before { animation-duration: 14.5s; animation-delay: -6s; }
-  #screen-cellar .wine-card:nth-child(3n) .wine-thumb::before   { animation-duration: 10.5s; animation-delay: -3s; }
-  @keyframes bottleGlow {
-    0%   { opacity: 1; }
-    100% { opacity: 0.3; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    #screen-cellar .wine-card, #screen-cellar .wine-thumb::before { animation: none; }
-  }
+  /* Glow behind each bottle shot: steady, and as bright as that bottle's place under the light */
+  #screen-cellar .wine-thumb::before { opacity: calc(0.35 + 0.65 * var(--lit, 0.55)); }
+  @media (prefers-reduced-motion: reduce) { #screen-cellar .wine-card { animation: none; } }
   /* ── WINE PAGE TYPE: Old Standard TT for everything printed; your own entries stay handwritten ── */
   #screen-detail, #screen-detail * { font-family: "Old Standard TT", "Alegreya Sans", serif; }
   #screen-detail .detail-note,
