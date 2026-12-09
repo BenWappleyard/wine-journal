@@ -1865,28 +1865,27 @@
     .btn-search, .btn-search .roll, .search-pill { transition-duration: 0.01s !important; }
   }
   /* ── THE CELLAR DOOR ─────────────────────────────────
-     Tapping search first swings the button open on a hinge down its left edge, like a cellar
-     door, then it rolls out to the right as before and becomes the ×. Closing search rolls it
-     home and the door swings once more as it settles. */
-  #screen-cellar .top-controls { perspective: 420px; }
-  #screen-cellar .btn-search { transform-origin: left center; backface-visibility: visible; }
-  @keyframes doorSwing {
-    0%   { rotate: y 0deg; }
-    42%  { rotate: y -68deg; }
-    72%  { rotate: y 9deg; }
-    88%  { rotate: y -3deg; }
+     Tapping search swings the button open like a door hinged on its right edge, uncovering the
+     rounded start of the search bar waiting behind it. Once it's open, the door swings back to
+     face you as it rolls out to the right, unrolling the bar and becoming the ×.
+     Closing search simply rolls it home. */
+  #screen-cellar .top-controls { perspective: 360px; }
+  #screen-cellar .btn-search { transform-origin: right center; backface-visibility: visible; }
+  @keyframes doorOpen {
+    0%   { rotate: y 0deg;  animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1); }
+    40%  { rotate: y 80deg; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+    72%  { rotate: y 0deg; }
     100% { rotate: y 0deg; }
   }
-  #screen-cellar.searching .btn-search { animation: doorSwing 0.5s cubic-bezier(0.3, 0, 0.3, 1); }
-  #screen-cellar .btn-search.door-closing { animation: doorSwing 0.5s cubic-bezier(0.3, 0, 0.3, 1) 0.7s; }
-  /* the roll waits for the door */
-  #screen-cellar.searching .btn-search { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.42s; }
-  #screen-cellar.searching .btn-search .roll { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.42s; }
-  #screen-cellar.searching .btn-search .roll svg { transition: opacity 0.2s ease 0.72s; }
+  #screen-cellar.searching .btn-search { animation: doorOpen 1s linear; }
+  /* the bar's start is there straight away, behind the door; it unrolls once the door is open */
+  #screen-cellar.searching .btn-search { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.4s; }
+  #screen-cellar.searching .btn-search .roll { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.4s; }
+  #screen-cellar.searching .btn-search .roll svg { transition: opacity 0.2s ease 0.7s; }
   #screen-cellar.searching .search-pill {
-    transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.42s, opacity 0.05s linear 0.42s;
+    transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.4s, opacity 0.12s linear;
   }
-  #screen-cellar.searching .search-pill > * { transition: opacity 0.25s ease 0.82s; }
+  #screen-cellar.searching .search-pill > * { transition: opacity 0.25s ease 0.8s; }
 
   /* Dark search field, in the same smoky glass as the buttons */
   #screen-cellar .search-pill {
@@ -4802,9 +4801,6 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   function exitSearch() {
     searching = false;
-    searchBtn.classList.remove('door-closing'); void searchBtn.offsetWidth;   // restart the swing
-    searchBtn.classList.add('door-closing');                                // door swings as it comes home
-    setTimeout(() => searchBtn.classList.remove('door-closing'), 1300);
     hideKeyboard();
     cellarScreen.classList.remove('searching');
     searchBtn.setAttribute('aria-label', 'Search');
