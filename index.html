@@ -1806,13 +1806,13 @@
   /* On the dark, bottle shots show as they are (the white-melting blend would turn them black) */
   #screen-cellar .wine-thumb img.is-web { mix-blend-mode: normal; }
   /* Bottle shots lie on their side, like the bottle they sit in: neck to the right */
-  #screen-cellar .wine-thumb { width: 96px; height: 56px; }
+  #screen-cellar .wine-thumb { width: 82px; height: 56px; }
   #screen-cellar .wine-thumb img.is-web {
-    position: absolute; left: 50%; top: 50%; width: 40px; height: 96px; max-width: none;
+    position: absolute; left: 50%; top: 50%; width: 34px; height: 82px; max-width: none;
     transform: translate(-50%, -50%) rotate(90deg);
   }
   #screen-cellar .wine-thumb img.is-photo { width: 40px; height: 56px; }   /* your own photos stay upright */
-  #screen-cellar .wine-thumb::before { width: 136px; height: 84px; }       /* the glow lies along the bottle */
+  #screen-cellar .wine-thumb::before { width: 120px; height: 76px; }       /* the glow lies along the bottle */
   /* Score beside the year */
   .wine-sub { display: flex; align-items: baseline; gap: 10px; }
   #screen-cellar .wine-card .wine-sub .wine-score,
@@ -4026,7 +4026,7 @@
   // one in a big white square). Trim the empty space, then stand every bottle at the
   // same height in the same frame, and keep that copy with the wine.
   const TIDY_W = 750, TIDY_H = 1800, TIDY_PAD = 30;   // sharp enough for the full-screen view
-  const TIDY_VERSION = 4;   // 3: see-through background; 4: soft, darkened edge (no pale outline)
+  const TIDY_VERSION = 5;   // 3: see-through background; 4: soft edge; 5: shop shadows removed
 
   function loadCorsImage(src) {
     return new Promise(resolve => {
@@ -4071,6 +4071,40 @@
       if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y);
       if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1);
     }
+    // Shop shadows: many packshots have a soft grey shadow beside or under the bottle, which the
+    // flood above keeps because it isn't quite background-coloured. Peel it off: from the edge of
+    // what's left, walk inwards along each row (and up each column from the bottom) while pixels
+    // are grey, fairly light and getting steadily darker — the way a shadow deepens towards the
+    // bottle — and stop at the bottle's own sharp edge. A label is flat in tone, so it's left alone.
+    const lum = i => 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    const grey = i => Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) < 22;
+    const peel = (k0, step, n0) => {                     // k0: first kept pixel, step: inward
+      let k = k0, n = 0, first = lum(k0 * 4), last = first;
+      while (n < n0 && !seen[k]) {
+        const i = k * 4, L = lum(i);
+        if (!grey(i) || L < 80 || L > last + 3) break;
+        last = L; k += step; n++;
+      }
+      const sharp = !seen[k] && (Math.abs(lum(k * 4) - last) >= 18 || !grey(k * 4));   // the bottle's own edge
+      if (n >= 2 && first - last >= 18 && (sharp || n >= n0)) {
+        for (let j = 0, kk = k0; j < n; j++, kk += step) seen[kk] = 1;
+      }
+    };
+    const maxRow = Math.round(W * 0.18), maxCol = Math.round(H * 0.08);
+    for (let y = 0; y < H; y++) {
+      let a = -1, b = -1;
+      for (let x = 0; x < W; x++) if (!seen[y * W + x]) { a = x; break; }
+      if (a < 0) continue;
+      for (let x = W - 1; x >= 0; x--) if (!seen[y * W + x]) { b = x; break; }
+      peel(y * W + a, 1, Math.min(maxRow, b - a));
+      if (!seen[y * W + b]) peel(y * W + b, -1, Math.min(maxRow, b - a));
+    }
+    for (let x = 0; x < W; x++) {                         // shadows on the floor, under the base
+      let b = -1;
+      for (let y = H - 1; y >= 0; y--) if (!seen[y * W + x]) { b = y; break; }
+      if (b >= 0) peel(b * W + x, -W, maxCol);
+    }
+
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {

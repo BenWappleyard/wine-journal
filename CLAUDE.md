@@ -10,3 +10,11 @@ wrong colour ("the fade issue").
 - Any new screen, overlay or way of switching screens must call it (or keep going through those functions).
 - Give every screen a solid background colour of its own, so there is something to copy.
 - When restyling a screen's background (e.g. dark mode for other pages), check its top on the phone.
+
+## Bottle shots must be clean cut-outs (Ben's standing rule)
+`tidyBottle()` cuts every web bottle shot out of the shop's background. It must leave only the bottle:
+- no pale outline from the background (the edge band is faded and darkened);
+- no shop shadow beside or under the bottle (grey, steadily-darkening pixels are peeled off up to the
+  bottle's sharp edge; flat-toned labels are left alone).
+When changing the cut-out, test with a packshot that has a soft drop shadow and a white/cream label that
+touches the bottle's edge, and bump `TIDY_VERSION` so existing wines are re-cut once.
