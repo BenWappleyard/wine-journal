@@ -1522,11 +1522,14 @@
 
   /* ── CELLAR TOP: search + filter, top left ───────── */
   #screen-cellar .cellar-header {
-    position: relative;
-    z-index: 15;                       /* stays above the search results */
-    display: block;
+    position: absolute; top: 0; left: 0; right: 0;   /* floats over the list, no band behind it, */
+    z-index: 15;                       /* so the bottles scroll right up to the top of the screen */
+    display: block; background: none; pointer-events: none;
     padding: calc(var(--safe-top) + 12px + var(--clear-blur)) 16px 10px;
   }
+  #screen-cellar .top-controls > * { pointer-events: auto; }
+  /* The list starts at the very top; its first bottle still begins below the buttons */
+  #screen-cellar #cellar-list { padding-top: calc(var(--safe-top) + 12px + var(--clear-blur) + 48px + 10px); }
   .top-controls {
     display: flex;
     align-items: center;
