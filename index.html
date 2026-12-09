@@ -1685,7 +1685,7 @@
     position: relative; isolation: isolate;
     background: none; border-radius: 16px; overflow: visible;
     height: 104px; box-sizing: border-box;   /* a touch fuller, so the longer bottle keeps its proportions */
-    padding: 0 90px 0 14px;                    /* text stays clear of the shoulder */
+    padding: 0 60px 0 14px;                    /* text stays clear of the shoulder */
     margin-bottom: 12px;
   }
   #screen-cellar .tag-shadow {                 /* holds the bottle and gives it a soft drop shadow */
@@ -1766,28 +1766,6 @@
   /* Glow behind each bottle shot: steady, and as bright as that bottle's place under the light */
   #screen-cellar .wine-thumb::before { opacity: calc(0.35 + 0.65 * var(--lit, 0.55)); }
   @media (prefers-reduced-motion: reduce) { #screen-cellar .wine-card { animation: none; } }
-  /* ── EXPERIMENT: THE BOTTLE SHOT IS THE BOTTLE ─────────
-     Where a wine has a clean bottle shot, that photo replaces the drawn bottle: it lies on its side
-     on the right, base towards the text, neck running off the edge of the screen. Wines with only
-     your own photo (or none) keep the drawn bottle. Lit by the same light from the top. */
-  #screen-cellar .wine-card:has(img.is-web) .tag-shadow { display: none; }
-  #screen-cellar .wine-card:has(img.is-web) { padding-right: calc(100% - 204px); }
-  #screen-cellar .wine-card:has(img.is-web) .wine-thumb {
-    position: absolute; left: 196px; top: 50%; width: 0; height: 0;
-  }
-  #screen-cellar .wine-card:has(img.is-web) .wine-thumb::before { display: none; }
-  #screen-cellar .wine-card .wine-thumb img.is-web { transition: none; }
-  #screen-cellar .wine-card:has(img.is-web) .wine-thumb img.is-web {
-    position: absolute; width: 142px; height: 341px; max-width: none; left: 100px; top: -170.5px;
-    object-fit: contain; transform: rotate(90deg);          /* neck to the right */
-    filter: brightness(calc(0.72 + 0.5 * var(--lit, 0.55)));
-  }
-  /* the score moves off the bottle, onto the year's line */
-  #screen-cellar .wine-card:has(img.is-web) .wine-score,
-  #screen-cellar .wine-card:has(img.is-web) .wine-score-empty {
-    right: auto; left: 66px; top: calc(50% + 11px);
-  }
-
   /* ── WINE PAGE TYPE: Old Standard TT for everything printed; your own entries stay handwritten ── */
   #screen-detail, #screen-detail * { font-family: "Old Standard TT", "Alegreya Sans", serif; }
   #screen-detail .detail-note,
@@ -1827,6 +1805,18 @@
   #screen-cellar .wine-thumb img { filter: brightness(1.18); }   /* no drop-shadow: on iPhone its glow could be clipped into a hard-edged patch */
   /* On the dark, bottle shots show as they are (the white-melting blend would turn them black) */
   #screen-cellar .wine-thumb img.is-web { mix-blend-mode: normal; }
+  /* Bottle shots lie on their side, like the bottle they sit in: neck to the right */
+  #screen-cellar .wine-thumb { width: 96px; height: 56px; }
+  #screen-cellar .wine-thumb img.is-web {
+    position: absolute; left: 50%; top: 50%; width: 40px; height: 96px; max-width: none;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  #screen-cellar .wine-thumb img.is-photo { width: 40px; height: 56px; }   /* your own photos stay upright */
+  #screen-cellar .wine-thumb::before { width: 136px; height: 84px; }       /* the glow lies along the bottle */
+  /* Score beside the year */
+  .wine-sub { display: flex; align-items: baseline; gap: 10px; }
+  #screen-cellar .wine-card .wine-sub .wine-score,
+  #screen-cellar .wine-card .wine-sub .wine-score-empty { position: static; transform: none; line-height: 1; }
   .wine-vintage {
     font-size: 14px; font-weight: 700; color: var(--ink);
     margin-top: 2px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
@@ -2895,17 +2885,20 @@
     const info = el('div', 'wine-info');
     info.append(el('div', 'wine-name', w.name),
                 el('div', 'wine-meta', [w.producer, placeLine(w)].filter(Boolean).join(' · ')));
-    if (w.vintage) info.append(el('div', 'wine-vintage', w.vintage));
-
     const score = w.rating != null
       ? el('span', 'wine-score', formatRating(w.rating))
       : el('span', 'wine-score-empty', '—');
+    // the year with the score beside it
+    const sub = el('div', 'wine-sub');
+    if (w.vintage) sub.append(el('div', 'wine-vintage', w.vintage));
+    sub.append(score);
+    info.append(sub);
 
     // Cellar-tag pieces: the tag itself, its string, and a dab of wax on the far end
     const tagBody = el('span', 'tag-body');
     const tagShadow = el('span', 'tag-shadow');
     tagShadow.append(tagBody);                  // the bottle shape sits inside its shadow
-    card.append(tagShadow, thumb, info, score);
+    card.append(tagShadow, thumb, info);
     return card;
   }
 
