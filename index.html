@@ -1681,7 +1681,7 @@
   }
   #screen-cellar .tag-shadow {                 /* holds the bottle and gives it a soft drop shadow */
     display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.35));
+    /* no filter here: on iPhone a filter around the masked bottle can leave it half-drawn after the intro */
   }
   #screen-cellar .tag-body {                   /* the glass: plain black, the same for every wine */
     display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -122px;  /* only a sliver of neck on screen */
@@ -1692,18 +1692,18 @@
   }
   /* Reflections on the glass, toned well down from the Paper design so text and bottle shots lead */
   #screen-cellar .tag-body::before {          /* the long highlight along the top of the body */
-    content: ""; position: absolute; left: 29px; right: 201px; top: 17px; height: 22px; border-radius: 11px;
-    background: linear-gradient(0deg, #D9D9D9 0%, #ABB2BB 25%, #A9B5C5 62%, #B5B5B5 100%);
-    filter: blur(9px); opacity: calc(0.3 * var(--lit, 0.55));  /* brighter the nearer the light */
+    content: ""; position: absolute; left: 15px; right: 187px; top: 6px; height: 44px;
+    background: radial-gradient(closest-side, rgba(178, 184, 194, 0.9) 0%, rgba(178, 184, 194, 0.55) 45%, rgba(178, 184, 194, 0) 100%);
+    opacity: calc(0.3 * var(--lit, 0.55));      /* brighter the nearer the light; soft gradient, no blur filter */
   }
   #screen-cellar .tag-body::after {           /* the glints where the shoulder turns */
     content: ""; position: absolute; right: 0; top: 0; width: 154px; height: 92px;
     transform: scale(1.13); transform-origin: right top;   /* drawn at Paper size, scaled to the fuller bottle */
     background:
-      radial-gradient(5px 4px at 3.5px 45px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
-      radial-gradient(3px 4px at 36px 47px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
-      radial-gradient(12px 14px at 3.5px 43.5px, rgba(103, 107, 112, 0.5), rgba(103, 107, 112, 0) 100%);
-    filter: blur(3px); opacity: calc(0.45 * var(--lit, 0.55));
+      radial-gradient(8px 7px at 3.5px 45px, rgba(234, 234, 234, 0.4), rgba(234, 234, 234, 0) 100%),
+      radial-gradient(6px 7px at 36px 47px, rgba(234, 234, 234, 0.35), rgba(234, 234, 234, 0) 100%),
+      radial-gradient(16px 18px at 3.5px 43.5px, rgba(103, 107, 112, 0.4), rgba(103, 107, 112, 0) 100%);
+    opacity: calc(0.45 * var(--lit, 0.55));      /* soft gradients rather than a blur filter (iPhone-safe) */
   }
   /* The score sits on the body, just before the shoulder */
   #screen-cellar .wine-card .wine-score, #screen-cellar .wine-card .wine-score-empty {
