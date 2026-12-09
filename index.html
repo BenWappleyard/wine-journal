@@ -1880,9 +1880,9 @@
   /* 0.55s to swing open, then 0.75s to roll */
   #screen-cellar.searching .btn-search { transition: none; animation: doorOpenRoll 1.3s linear; }
   #screen-cellar.searching .btn-search .roll { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.55s; }
-  /* the door's back has no icon: the magnifier goes as it swings, the × arrives during the roll */
-  #screen-cellar.searching .btn-search .icon-search { transition: opacity 0.12s ease 0.18s; }
-  #screen-cellar.searching .btn-search .icon-close  { transition: opacity 0.25s ease 0.95s; }
+  /* the magnifier stays on the door through the swing, then turns into the × as it rolls */
+  #screen-cellar.searching .btn-search .icon-search { transition: opacity 0.3s ease 0.8s; }
+  #screen-cellar.searching .btn-search .icon-close  { transition: opacity 0.3s ease 0.8s; }
   /* the empty frame (the bar's start) is there as soon as the door moves; it grows once the roll begins */
   #screen-cellar.searching .search-pill {
     transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.55s, opacity 0.1s linear;
