@@ -1528,6 +1528,15 @@
     padding: calc(var(--safe-top) + 12px + var(--clear-blur)) 16px 10px;
   }
   #screen-cellar .top-controls > * { pointer-events: auto; }
+  /* While scrolling down the list, the buttons step away; scrolling up brings them back */
+  #screen-cellar .float-controls {
+    transition: bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #screen-cellar .cellar-header { transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  #screen-cellar.buttons-away:not(.searching) .cellar-header { opacity: 0; transform: translateY(-14px); }
+  #screen-cellar.buttons-away:not(.searching) .float-controls { opacity: 0; transform: translateY(16px); }
+  #screen-cellar.buttons-away:not(.searching) .top-controls > *,
+  #screen-cellar.buttons-away:not(.searching) .float-controls > * { pointer-events: none; }
   /* The list starts at the very top; its first bottle still begins below the buttons */
   #screen-cellar #cellar-list { padding-top: calc(var(--safe-top) + 12px + var(--clear-blur) + 48px + 10px); }
   .top-controls {
@@ -2773,6 +2782,7 @@
 
   function renderCellar() {
     requestAnimationFrame(() => lightBottles());   // set each bottle's reflections once the list is drawn
+    document.getElementById('screen-cellar').classList.remove('buttons-away');   // fresh list: buttons back
     const list = document.getElementById('cellar-list');
     list.innerHTML = '';
 
@@ -2873,7 +2883,23 @@
   cellarList.addEventListener('scroll', () => {
     if (!monthTick) { monthTick = true; requestAnimationFrame(updateMonthPill); }
     if (!lightTick) { lightTick = true; requestAnimationFrame(lightBottles); }
+    tuckButtons();
   }, { passive: true });
+
+  // ── BUTTONS STEP AWAY WHILE YOU SCROLL DOWN ──────────
+  // Scrolling down the bottles: the top buttons and Add wine slip away. Scrolling back up
+  // (or reaching the top) brings them back over the bottles.
+  const homeScreen = document.getElementById('screen-cellar');
+  let lastScrollY = 0;
+  function tuckButtons() {
+    const y = cellarList.scrollTop, dy = y - lastScrollY;
+    if (homeScreen.classList.contains('searching')) { lastScrollY = y; return; }
+    if (y < 24) homeScreen.classList.remove('buttons-away');
+    else if (dy > 6) homeScreen.classList.add('buttons-away');
+    else if (dy < -6) homeScreen.classList.remove('buttons-away');
+    else return;                                   // tiny movements: wait until it's clearly one way
+    lastScrollY = y;
+  }
 
   // ── ONE LIGHT IN THE ROOM ────────────────────────────
   // The light hangs just above the top of the screen. Each bottle's reflections are set by how far
