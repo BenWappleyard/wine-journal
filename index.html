@@ -1708,7 +1708,7 @@
     filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55));
   }
   #screen-cellar .tag-body {                   /* the glass: plain black, the same for every wine */
-    display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -67px;
+    display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -106px;  /* only a sliver of neck on screen */
     border-radius: 16px; overflow: hidden;
     background: #000;
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 154px 100% no-repeat, linear-gradient(#000, #000) left center / calc(100% - 153px) 100% no-repeat;
@@ -1718,7 +1718,7 @@
   #screen-cellar .tag-body::before {          /* the long highlight along the top of the body */
     content: ""; position: absolute; left: 26px; right: 178px; top: 15px; height: 20px; border-radius: 10px;
     background: linear-gradient(0deg, #D9D9D9 0%, #ABB2BB 25%, #A9B5C5 62%, #B5B5B5 100%);
-    filter: blur(9px); opacity: 0.14;
+    filter: blur(9px); opacity: calc(0.3 * var(--lit, 0.55));  /* brighter the nearer the light */
   }
   #screen-cellar .tag-body::after {           /* the glints where the shoulder turns */
     content: ""; position: absolute; right: 0; top: 0; width: 154px; height: 92px;
@@ -1726,11 +1726,11 @@
       radial-gradient(5px 4px at 3.5px 45px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
       radial-gradient(3px 4px at 36px 47px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
       radial-gradient(12px 14px at 3.5px 43.5px, rgba(103, 107, 112, 0.5), rgba(103, 107, 112, 0) 100%);
-    filter: blur(3px); opacity: 0.3;
+    filter: blur(3px); opacity: calc(0.45 * var(--lit, 0.55));
   }
-  /* The score sits on the neck */
+  /* The score sits on the body, just before the shoulder */
   #screen-cellar .wine-card .wine-score, #screen-cellar .wine-card .wine-score-empty {
-    position: absolute; left: calc(100% - 28px); top: 50%; transform: translateY(-50%); line-height: 24px;
+    position: absolute; right: 58px; top: 50%; transform: translateY(-50%); line-height: 24px;
   }
   /* Written on the card in marker */
   #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage { font-family: "Alegreya Sans", "Alegreya Sans", system-ui, sans-serif; }
@@ -2793,6 +2793,7 @@
   }
 
   function renderCellar() {
+    requestAnimationFrame(() => lightBottles());   // set each bottle's reflections once the list is drawn
     const list = document.getElementById('cellar-list');
     list.innerHTML = '';
 
@@ -2892,7 +2893,26 @@
   }
   cellarList.addEventListener('scroll', () => {
     if (!monthTick) { monthTick = true; requestAnimationFrame(updateMonthPill); }
+    if (!lightTick) { lightTick = true; requestAnimationFrame(lightBottles); }
   }, { passive: true });
+
+  // ── ONE LIGHT IN THE ROOM ────────────────────────────
+  // The light hangs just above the top of the screen. Each bottle's reflections are set by how far
+  // it sits below that light: the top bottles catch it clearly, lower ones fade towards the dark.
+  // Scrolling a bottle up towards the light brightens it.
+  let lightTick = false;
+  function lightBottles() {
+    lightTick = false;
+    const h = window.innerHeight || 800, lightY = -0.15 * h;
+    document.querySelectorAll('#screen-cellar .wine-card').forEach(card => {
+      const r = card.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > h + 100) return;
+      const d = (r.top + r.height / 2 - lightY) / h;          // distance below the light, in screen heights
+      const lit = Math.max(0.12, Math.min(1, 1.1 / (1 + Math.pow(2.2 * d, 2))));
+      card.style.setProperty('--lit', lit.toFixed(3));
+    });
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(lightBottles));
 
   document.getElementById('cellar-list').addEventListener('click', e => {
     const card = e.target.closest('.wine-card');
