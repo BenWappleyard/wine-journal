@@ -1785,8 +1785,7 @@
   #screen-cellar .glass [fill="var(--ground)"] { fill: #2A2420; }
   #screen-cellar .btn-add { color: #EDE2CF; background: rgba(38, 32, 28, 0.6); border-color: rgba(255, 225, 185, 0.16);
     box-shadow: inset 0 1px 0 rgba(255, 225, 185, 0.12), 0 8px 22px rgba(0, 0, 0, 0.5); }
-  #screen-cellar.searching .btn-search.glass { background: var(--surface); }
-  #screen-cellar.searching .btn-search [stroke="var(--ink)"] { stroke: var(--ink); }
+  #screen-cellar.searching .btn-search.glass { background: rgba(52, 44, 38, 0.95); }   /* the × stays in dark glass */
   #screen-cellar .cellar-empty-title, #screen-cellar .cellar-empty-text, #screen-cellar .search-empty, #screen-cellar .group-label { color: #CDBFAE; }
   .wax-red   { --wax: #7C1D2A; }
   .wax-white { --wax: #B98A35; }
@@ -1864,6 +1863,45 @@
   #screen-cellar.searching .search-pill > * { opacity: 1; transition: opacity 0.25s ease 0.4s; }
   @media (prefers-reduced-motion: reduce) {
     .btn-search, .btn-search .roll, .search-pill { transition-duration: 0.01s !important; }
+  }
+  /* ── THE CELLAR DOOR ─────────────────────────────────
+     Tapping search first swings the button open on a hinge down its left edge, like a cellar
+     door, then it rolls out to the right as before and becomes the ×. Closing search rolls it
+     home and the door swings once more as it settles. */
+  #screen-cellar .top-controls { perspective: 420px; }
+  #screen-cellar .btn-search { transform-origin: left center; backface-visibility: visible; }
+  @keyframes doorSwing {
+    0%   { rotate: y 0deg; }
+    42%  { rotate: y -68deg; }
+    72%  { rotate: y 9deg; }
+    88%  { rotate: y -3deg; }
+    100% { rotate: y 0deg; }
+  }
+  #screen-cellar.searching .btn-search { animation: doorSwing 0.5s cubic-bezier(0.3, 0, 0.3, 1); }
+  #screen-cellar .btn-search.door-closing { animation: doorSwing 0.5s cubic-bezier(0.3, 0, 0.3, 1) 0.7s; }
+  /* the roll waits for the door */
+  #screen-cellar.searching .btn-search { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.42s; }
+  #screen-cellar.searching .btn-search .roll { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.42s; }
+  #screen-cellar.searching .btn-search .roll svg { transition: opacity 0.2s ease 0.72s; }
+  #screen-cellar.searching .search-pill {
+    transition: clip-path 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.42s, opacity 0.05s linear 0.42s;
+  }
+  #screen-cellar.searching .search-pill > * { transition: opacity 0.25s ease 0.82s; }
+
+  /* Dark search field, in the same smoky glass as the buttons */
+  #screen-cellar .search-pill {
+    background: rgba(30, 25, 22, 0.92);
+    border: 1px solid rgba(255, 225, 185, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 225, 185, 0.1), 0 8px 22px rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  #screen-cellar #search-input {
+    color: #EDE2CF; caret-color: #E3AE5C;
+    font-family: "Old Standard TT", "Alegreya Sans", serif;
+  }
+  #screen-cellar #search-input::placeholder { color: #8E8072; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    #screen-cellar .btn-search, #screen-cellar.searching .btn-search { animation: none !important; }
   }
 
   /* ── ICON BUTTON TOUCH: a quick swell and a candle's glow ──
@@ -4764,6 +4802,9 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
 
   function exitSearch() {
     searching = false;
+    searchBtn.classList.remove('door-closing'); void searchBtn.offsetWidth;   // restart the swing
+    searchBtn.classList.add('door-closing');                                // door swings as it comes home
+    setTimeout(() => searchBtn.classList.remove('door-closing'), 1300);
     hideKeyboard();
     cellarScreen.classList.remove('searching');
     searchBtn.setAttribute('aria-label', 'Search');
