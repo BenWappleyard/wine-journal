@@ -1699,7 +1699,7 @@
   #screen-cellar .wine-card {
     position: relative; isolation: isolate;
     background: none; border-radius: 16px; overflow: visible;
-    height: 92px; box-sizing: border-box;
+    height: 104px; box-sizing: border-box;   /* a touch fuller, so the longer bottle keeps its proportions */
     padding: 0 90px 0 14px;                    /* text stays clear of the shoulder */
     margin-bottom: 12px;
   }
@@ -1708,20 +1708,21 @@
     filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.55));
   }
   #screen-cellar .tag-body {                   /* the glass: plain black, the same for every wine */
-    display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -106px;  /* only a sliver of neck on screen */
+    display: block; position: absolute; left: 0; top: 0; bottom: 0; right: -122px;  /* only a sliver of neck on screen */
     border-radius: 16px; overflow: hidden;
     background: #000;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 154px 100% no-repeat, linear-gradient(#000, #000) left center / calc(100% - 153px) 100% no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 154px 100% no-repeat, linear-gradient(#000, #000) left center / calc(100% - 153px) 100% no-repeat;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 174px 104px no-repeat, linear-gradient(#000, #000) left center / calc(100% - 173px) 100% no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='154' height='92' viewBox='0 0 154 92'%3E%3Cpath d='M0 0C22.2 0 41.5 11.5 49.7 28H146C150.4 28 154 31.6 154 36V56C154 60.4 150.4 64 146 64H49.7C41.5 80.5 22.2 92 0 92Z'/%3E%3C/svg%3E") right center / 174px 104px no-repeat, linear-gradient(#000, #000) left center / calc(100% - 173px) 100% no-repeat;
   }
   /* Reflections on the glass, toned well down from the Paper design so text and bottle shots lead */
   #screen-cellar .tag-body::before {          /* the long highlight along the top of the body */
-    content: ""; position: absolute; left: 26px; right: 178px; top: 15px; height: 20px; border-radius: 10px;
+    content: ""; position: absolute; left: 29px; right: 201px; top: 17px; height: 22px; border-radius: 11px;
     background: linear-gradient(0deg, #D9D9D9 0%, #ABB2BB 25%, #A9B5C5 62%, #B5B5B5 100%);
     filter: blur(9px); opacity: calc(0.3 * var(--lit, 0.55));  /* brighter the nearer the light */
   }
   #screen-cellar .tag-body::after {           /* the glints where the shoulder turns */
     content: ""; position: absolute; right: 0; top: 0; width: 154px; height: 92px;
+    transform: scale(1.13); transform-origin: right top;   /* drawn at Paper size, scaled to the fuller bottle */
     background:
       radial-gradient(5px 4px at 3.5px 45px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
       radial-gradient(3px 4px at 36px 47px, rgba(234, 234, 234, 0.5), rgba(234, 234, 234, 0) 100%),
