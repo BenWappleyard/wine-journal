@@ -2041,16 +2041,14 @@
 
   /* ── HOME LIST, NO BOTTLE SHAPES ─────────────────────
      One wine per row: its bottle shot lying on its side with a soft glow, and the name (up to two
-     lines), year and score beside it on the right. No drawn bottle around it; fine lines between
-     rows, and generous spacing so it never feels cramped. Top and bottom buttons unchanged. */
+     lines), year and score beside it on the right. No drawn bottle around it, no dividers, and
+     generous spacing so it never feels cramped. Top and bottom buttons unchanged. */
   #screen-cellar #cellar-list { padding-left: 0; padding-right: 0; }
   #screen-cellar #cellar-list .wine-card {
     height: auto; min-height: 104px; margin: 0; border-radius: 0;
     align-items: center; gap: 22px;
     padding: 24px 24px 24px 20px;
-    border-top: 1px solid rgba(255, 235, 210, 0.08);
   }
-  #screen-cellar #cellar-list .wine-card:last-child { border-bottom: 1px solid rgba(255, 235, 210, 0.08); }
   #screen-cellar #cellar-list .wine-card .tag-shadow { display: none; }
   #screen-cellar #cellar-list .wine-thumb { width: 92px; height: 56px; flex-shrink: 0; }
   #screen-cellar #cellar-list .wine-info { min-width: 0; }
