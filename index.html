@@ -22,7 +22,7 @@
 <link rel="apple-touch-startup-image" href="launch/1260x2736.jpg" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="launch/1080x2340.jpg" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&family=Literata:opsz,wght@7..72,400..700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&family=Hanken+Grotesk:wght@400..700&display=swap" media="print" onload="this.media='all'">
 
 <style>
   :root {
@@ -1721,9 +1721,9 @@
   }
   /* Written on the card in marker */
   #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage { font-family: "Alegreya Sans", "Alegreya Sans", system-ui, sans-serif; }
-  #screen-cellar .wine-name { font-family: "Literata", "Alegreya Sans", serif; font-size: 18px; font-weight: 500; color: #F1E6D4; }  /* Literata: a quiet book serif, so the handwriting carries the personality */
+  #screen-cellar .wine-name { font-family: "Hanken Grotesk", "Alegreya Sans", sans-serif; font-size: 18px; font-weight: 500; color: #F1E6D4; }  /* Hanken Grotesk: quiet and unnoticed, so the handwriting carries the personality */
   #screen-cellar .wine-meta { font-size: 14px; color: #A8988A; display: none; }  /* producer · place: kept for the wine page (progressive disclosure) */
-  #screen-cellar .wine-vintage { font-family: "Literata", "Alegreya Sans", serif; font-size: 15px; font-weight: 400; color: #D6C6B0; letter-spacing: 0.02em; }
+  #screen-cellar .wine-vintage { font-family: "Hanken Grotesk", "Alegreya Sans", sans-serif; font-size: 15px; font-weight: 400; color: #D6C6B0; letter-spacing: 0.02em; }
   /* Candlelight across the cards (after tcosta.com/fragments): each line of text is filled with a circle of
      warm light that drifts slowly left and right (--lx), so the start or the end of the words falls into
      shadow in turn, and breathes a little (--reach). The glow behind each bottle fades in and out on its own,
@@ -1767,8 +1767,8 @@
   /* Glow behind each bottle shot: steady, and as bright as that bottle's place under the light */
   #screen-cellar .wine-thumb::before { opacity: calc(0.35 + 0.65 * var(--lit, 0.55)); }
   @media (prefers-reduced-motion: reduce) { #screen-cellar .wine-card { animation: none; } }
-  /* ── WINE PAGE TYPE: Literata for everything printed; your own entries stay handwritten ── */
-  #screen-detail, #screen-detail * { font-family: "Literata", "Alegreya Sans", serif; }
+  /* ── WINE PAGE TYPE: Hanken Grotesk for everything printed; your own entries stay handwritten ── */
+  #screen-detail, #screen-detail * { font-family: "Hanken Grotesk", "Alegreya Sans", sans-serif; }
   #screen-detail .detail-note,
   #screen-detail .detail-meta-cell-val, #screen-detail .detail-meta-cell-val *,
   #screen-detail .detail-est { font-family: "Caveat", "Alegreya Sans", cursive; }
@@ -1939,7 +1939,7 @@
   }
   #screen-cellar #search-input {
     color: #EDE2CF; caret-color: #E3AE5C;
-    font-family: "Literata", "Alegreya Sans", serif;
+    font-family: "Hanken Grotesk", "Alegreya Sans", sans-serif;
   }
   #screen-cellar #search-input::placeholder { color: #8E8072; opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
@@ -2073,10 +2073,10 @@
   }
   #settings-sheet .sheet::before { background: rgba(255, 255, 255, 0.16); }
   #settings-sheet .sheet-title {
-    font-family: "Literata", "Alegreya Sans", serif; font-weight: 400; font-size: 24px; color: #F1E6D4;
+    font-family: "Hanken Grotesk", "Alegreya Sans", sans-serif; font-weight: 400; font-size: 24px; color: #F1E6D4;
   }
   #settings-sheet .set-label {
-    font-family: "Literata", "Alegreya Sans", serif; font-weight: 400; font-size: 12px;
+    font-family: "Hanken Grotesk", "Alegreya Sans", sans-serif; font-weight: 400; font-size: 12px;
     text-transform: uppercase; letter-spacing: 0.1em; color: #8E8072; margin-top: 16px;
   }
   #settings-sheet .sheet-text { color: #B5A694; font-size: 16px; }
