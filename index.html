@@ -2050,7 +2050,10 @@
     padding: 24px 24px 24px 20px;
   }
   #screen-cellar #cellar-list .wine-card .tag-shadow { display: none; }
-  #screen-cellar #cellar-list .wine-thumb { width: 92px; height: 56px; flex-shrink: 0; }
+  #screen-cellar #cellar-list .wine-thumb { width: 56px; height: 82px; flex-shrink: 0; }
+  /* bottles stand upright */
+  #screen-cellar #cellar-list .wine-thumb img.is-web { transform: translate(-50%, -50%); }
+  #screen-cellar #cellar-list .wine-thumb::before { width: 84px; height: 120px; }
   #screen-cellar #cellar-list .wine-info { min-width: 0; }
   #screen-cellar #cellar-list .wine-name {
     white-space: normal; overflow: hidden; text-overflow: clip;
