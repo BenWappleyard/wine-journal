@@ -1537,7 +1537,7 @@
   #screen-cellar:not(.chrome-settling):not(.searching) .float-controls { transition: none; }
   #screen-cellar.chrome-settling .cellar-header,
   #screen-cellar.chrome-settling .float-controls {
-    transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), bottom 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   #screen-cellar.chrome-hidden:not(.searching) .top-controls > *,
   #screen-cellar.chrome-hidden:not(.searching) .float-controls > * { pointer-events: none; }
@@ -3059,10 +3059,10 @@
   }, { passive: true });
 
   // ── BUTTONS FADE ONLY WHILE YOU SCROLL DOWN ──────────
-  // The fade follows your finger: every pixel scrolled down fades the buttons a little (gone after
-  // about 90px), every pixel back up brings them back. The moment scrolling stops, they ease back in.
+  // The fade follows your finger: every pixel scrolled down fades the buttons a little (gone after about 240px,
+  // roughly a third of the screen), every pixel back up brings them back. The moment scrolling stops, they ease back in.
   const homeScreen = document.getElementById('screen-cellar');
-  const FADE_DISTANCE = 90;
+  const FADE_DISTANCE = 240;
   let lastScrollY = 0, chrome = 1, settleTimer = 0;
   function setChrome(v) {
     chrome = Math.max(0, Math.min(1, v));
