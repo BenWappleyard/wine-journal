@@ -2193,7 +2193,7 @@
   .screen:not(.daylight) .tag-img:not(.tag-flag-sk) { filter: invert(1) sepia(0.35) brightness(0.92); }
 
   /* ── TRIAL: Inter on the home list only ── */
-  #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage {
+  #screen-cellar :is(#cellar-list, #search-results) :is(.wine-name, .wine-meta, .wine-vintage) {
     font-family: "Inter", "Alegreya Sans", sans-serif;
   }
   #screen-cellar :is(#cellar-list, #search-results) .wine-name { font-weight: 500; font-size: 16px; letter-spacing: -0.005em; }
