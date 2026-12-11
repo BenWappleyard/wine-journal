@@ -2197,6 +2197,7 @@
   }
   /* the hand-sketched wine-page icons are drawn in dark ink: in the dark they're printed in cream */
   .screen:not(.daylight) .tag-img:not(.tag-flag-sk) { filter: invert(1) sepia(0.35) brightness(0.92); }
+  .screen:not(.daylight) .tag-flag-sk { filter: brightness(1.3) saturate(1.35); }   /* flags keep their colour, lifted for the dark */
 
   /* ── HOME LIST TYPE BALANCE ──
      The name leads; producer · place and the year sit underneath as one quiet pair: same size,
@@ -3517,6 +3518,16 @@
     lanternBtn.setAttribute('aria-label', on ? 'Put out the lantern' : 'Light the lantern');
     if (on && !quiet) { page.classList.remove('lantern-catch'); void page.offsetWidth; page.classList.add('lantern-catch'); }
     if (!quiet) matchTopToScreen(page);         // the top of the screen follows the page
+    // iPhone keeps showing the old background inside frosted buttons after the page changes colour
+    // underneath them. Once the fade has finished, make each button take a fresh look behind it.
+    if (!quiet) setTimeout(refreshGlass, 760);
+  }
+  function refreshGlass() {
+    document.querySelectorAll('#screen-detail .icon-btn').forEach(b => {
+      b.style.webkitBackdropFilter = 'none'; b.style.backdropFilter = 'none';
+      void b.offsetWidth;
+      b.style.webkitBackdropFilter = ''; b.style.backdropFilter = '';
+    });
   }
   lanternBtn.addEventListener('click', () => {
     setLantern(!document.getElementById('screen-detail').classList.contains('daylight'));
