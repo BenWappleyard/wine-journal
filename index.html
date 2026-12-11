@@ -1794,7 +1794,7 @@
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
   }
-  #screen-cellar.searching .btn-search.glass { background: rgba(255, 255, 255, 0.05); }
+  #screen-cellar.searching #btn-search.glass { background: rgba(255, 255, 255, 0.05); }
   /* the candle glow on tap, without the light-mode glass highlights */
   :is(#screen-cellar, #screen-detail:not(.daylight), .screen:not(.daylight)) .icon-btn.lit { animation: btnSwell 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), cellarFlame 1.5s linear forwards; }
   @keyframes cellarFlame {
@@ -1905,7 +1905,7 @@
     transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1);
   }
   .btn-search:active { transform: scale(0.92); }
-  #screen-cellar.searching .btn-search { transform: translateX(var(--roll)); }
+  #screen-cellar.searching #btn-search { transform: translateX(var(--roll)); }
   #screen-cellar.searching .btn-search:active { transform: translateX(var(--roll)) scale(0.92); }
   .btn-search .roll {
     position: relative; width: 20px; height: 20px;
@@ -1953,7 +1953,8 @@
     100%   { transform: translateX(var(--roll)) rotateY(0deg); }
   }
   /* 0.95s to swing open (a slow start, like a heavy door, then it swings), then 0.75s to roll */
-  #screen-cellar.searching .btn-search { transition: none; animation: doorOpenRoll 1.7s linear; }
+  /* (by id, so the tap glow on icon buttons can't override the door) */
+  #screen-cellar.searching #btn-search { transition: none; animation: doorOpenRoll 1.7s linear; }
   #screen-cellar.searching .btn-search .roll { transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1) 0.95s; }
   /* the magnifier stays on the door through the swing, then turns into the × as it rolls */
   #screen-cellar.searching .btn-search .icon-search { transition: opacity 0.3s ease 1.2s; }
