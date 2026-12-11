@@ -2022,6 +2022,15 @@
 
   /* ── SETTINGS ────────────────────────────────────── */
   #settings-sheet .sheet { max-height: 88vh; overflow-y: auto; }
+  /* Settings: each section in its own quiet card, with a very faint edge */
+  #settings-sheet .set-card {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 16px; margin-top: 14px; border-radius: 22px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 235, 210, 0.07);
+  }
+  #settings-sheet .set-card .sheet-text { margin: 0 0 4px; }
+  #settings-sheet .set-card .btn-primary, #settings-sheet .set-card .btn-secondary { margin: 0; width: 100%; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; }
   .sheet-close {
     width: 36px; height: 36px; border-radius: 50%;
@@ -2105,6 +2114,8 @@
     -webkit-mask-composite: xor; mask-composite: exclude;
   }
   .sheet-backdrop .sheet-close [stroke] { stroke: #EDE2CF; }
+  .sheet-backdrop .sheet-close { width: 48px; height: 48px; }
+  .sheet-backdrop .sheet-close.lit { animation: btnSwell 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), cellarFlame 1.5s linear forwards; }
 
   /* ── THE LANTERN ─────────────────────────────────────
      A wine's page opens in the dark. Tapping the drawn lantern lights it: the page warms up into
@@ -2590,18 +2601,20 @@
   <div class="sheet" role="dialog" aria-labelledby="settings-title">
     <div class="sheet-head">
       <div id="settings-title" class="sheet-title">Settings</div>
-      <button id="settings-close" class="sheet-close" type="button" aria-label="Close">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M2.8 3.4 Q8.89 7.09 13.4 12.6 M12.8 2.6 Q7.33 7.40 3.2 13.4 "/></svg>
+      <button id="settings-close" class="sheet-close icon-btn" type="button" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M2.8 3.4 Q8.89 7.09 13.4 12.6 M12.8 2.6 Q7.33 7.40 3.2 13.4 "/></svg>
       </button>
     </div>
-    <div class="set-label">Backup</div>
-    <p id="backup-msg" class="sheet-text">Your wines are saved only on this phone. Save a backup to Files or iCloud Drive to keep them safe.</p>
-    <button id="btn-backup" class="btn-primary" type="button">Save a backup</button>
-    <button id="btn-restore" class="btn-secondary" type="button">Restore from backup</button>
-    <input id="restore-file" type="file" accept=".json,application/json" hidden>
-    <div class="set-label">Reading labels</div>
-    <p id="key-status" class="sheet-text"></p>
-    <button id="btn-change-key" class="btn-secondary" type="button">Change API key</button>
+    <div class="set-card">
+      <p id="backup-msg" class="sheet-text">Your wines are saved only on this phone. Save a backup to Files or iCloud Drive to keep them safe.</p>
+      <button id="btn-backup" class="btn-primary" type="button">Save a backup</button>
+      <button id="btn-restore" class="btn-secondary" type="button">Restore from backup</button>
+      <input id="restore-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="set-card">
+      <p id="key-status" class="sheet-text"></p>
+      <button id="btn-change-key" class="btn-secondary" type="button">Change API key</button>
+    </div>
   </div>
 </div>
 
@@ -4997,8 +5010,8 @@ If you can't find a suitable photo, reply with only: {"image_url": null}`;
     setBackupMsg();
     const k = getKey();
     document.getElementById('key-status').textContent = k
-      ? 'Your Anthropic key is saved on this phone (ending …' + k.slice(-4) + ').'
-      : 'No Anthropic key saved yet, so labels can’t be read automatically.';
+      ? 'Your key is saved on this phone (ending …' + k.slice(-4) + ').'
+      : 'No key saved yet, so labels can’t be read automatically.';
     openSheet(settingsSheet);
   }
   const closeSettings = () => closeSheet(settingsSheet);
