@@ -1816,22 +1816,32 @@
     position: relative; color: #F3E7D3; border-color: transparent;
     background: rgba(255, 255, 255, 0.04);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    box-shadow: 0 0 18px rgba(230, 150, 70, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
-    animation: addGlow 4.5s ease-in-out infinite alternate;
+    box-shadow: 0 0 18px rgba(240, 118, 40, 0.2), 0 8px 22px rgba(0, 0, 0, 0.45);
+    animation: addGlow 6.5s linear infinite;
   }
   #screen-cellar .btn-add::after {
     content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
     background: conic-gradient(from var(--edge),
-      rgba(214, 140, 60, 0.35) 0deg, rgba(255, 205, 140, 0.95) 40deg, rgba(232, 160, 80, 0.45) 90deg,
-      rgba(200, 120, 50, 0.3) 180deg, rgba(240, 175, 95, 0.55) 260deg, rgba(214, 140, 60, 0.35) 360deg);
+      rgba(215, 95, 30, 0.38) 0deg, rgba(255, 150, 70, 0.85) 50deg, rgba(235, 110, 40, 0.5) 110deg,
+      rgba(200, 85, 30, 0.32) 190deg, rgba(245, 125, 50, 0.55) 270deg, rgba(215, 95, 30, 0.38) 360deg);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
-    animation: addEdge 7s linear infinite;
+    animation: addEdge 26s linear infinite, addFlicker 5.3s linear infinite;
   }
-  @keyframes addEdge { to { --edge: 360deg; } }
-  @keyframes addGlow {
-    from { box-shadow: 0 0 14px rgba(230, 150, 70, 0.16), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    to   { box-shadow: 0 0 24px rgba(240, 165, 85, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
+  @keyframes addEdge { to { --edge: 360deg; } }       /* the light drifts round very slowly */
+  @keyframes addFlicker {                              /* and wavers, irregularly, like a flame */
+    0% { opacity: 0.9; } 11% { opacity: 0.78; } 19% { opacity: 0.95; } 31% { opacity: 0.84; }
+    44% { opacity: 1; } 52% { opacity: 0.8; } 63% { opacity: 0.92; } 77% { opacity: 0.76; }
+    88% { opacity: 0.96; } 100% { opacity: 0.9; }
+  }
+  @keyframes addGlow {                                /* the warm halo flickers with it */
+    0%   { box-shadow: 0 0 16px rgba(240, 118, 40, 0.18), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    17%  { box-shadow: 0 0 20px rgba(245, 125, 45, 0.24), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    29%  { box-shadow: 0 0 15px rgba(240, 115, 40, 0.15), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    48%  { box-shadow: 0 0 22px rgba(248, 130, 50, 0.27), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    61%  { box-shadow: 0 0 17px rgba(240, 118, 40, 0.19), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    83%  { box-shadow: 0 0 21px rgba(245, 125, 45, 0.25), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    100% { box-shadow: 0 0 16px rgba(240, 118, 40, 0.18), 0 8px 22px rgba(0, 0, 0, 0.45); }
   }
   @media (prefers-reduced-motion: reduce) {
     #screen-cellar .btn-add, #screen-cellar .btn-add::after { animation: none; }
