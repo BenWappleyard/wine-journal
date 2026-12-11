@@ -1781,22 +1781,22 @@
   /* ── HOME ICON BUTTONS: clear frosted glass ─────────────
      No tint: just a frost over whatever is behind, and a fine glass edge that catches the light
      at the top and fades away round the sides. */
-  .screen:not(.daylight) .icon-btn.glass {
+  :is(#screen-cellar, #screen-detail:not(.daylight), .screen:not(.daylight)) .icon-btn.glass {
     background: rgba(255, 255, 255, 0.035);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);   /* frost only, no added colour */
     border-color: transparent;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   }
-  .screen:not(.daylight) .icon-btn.glass::after {         /* the glass edge: a gradient ring, 1px */
+  :is(#screen-cellar, #screen-detail:not(.daylight), .screen:not(.daylight)) .icon-btn.glass::after {         /* the glass edge: a gradient ring, 1px */
     content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
-    background: linear-gradient(165deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.07) 38%,
-      rgba(255, 255, 255, 0.02) 62%, rgba(255, 255, 255, 0.1) 100%);
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 38%,
+      rgba(255, 255, 255, 0.008) 62%, rgba(255, 255, 255, 0.045) 100%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
   }
   #screen-cellar.searching .btn-search.glass { background: rgba(255, 255, 255, 0.05); }
   /* the candle glow on tap, without the light-mode glass highlights */
-  .screen:not(.daylight) .icon-btn.lit { animation: btnSwell 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), cellarFlame 1.5s linear forwards; }
+  :is(#screen-cellar, #screen-detail:not(.daylight), .screen:not(.daylight)) .icon-btn.lit { animation: btnSwell 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), cellarFlame 1.5s linear forwards; }
   @keyframes cellarFlame {
     0%   { box-shadow: 0 6px 18px rgba(0,0,0,0.28), 0 0 8px 0 rgba(255, 186, 104, 0); }
     9%   { box-shadow: 0 6px 18px rgba(0,0,0,0.28), 0 0 22px 3px rgba(255, 186, 104, 0.4); }
@@ -1809,8 +1809,33 @@
   }
   #screen-cellar .glass [fill="var(--ink)"] { fill: #EDE2CF; }
   #screen-cellar .glass [fill="var(--ground)"] { fill: #2A2420; }
-  #screen-cellar .btn-add { color: #EDE2CF; background: rgba(38, 32, 28, 0.6); border-color: rgba(255, 225, 185, 0.16);
-    box-shadow: inset 0 1px 0 rgba(255, 225, 185, 0.12), 0 8px 22px rgba(0, 0, 0, 0.5); }
+  /* Add wine: the one warm thing on the screen. Clear frosted glass with a candlelit edge; a brighter
+     band of light travels slowly round the edge, and the glow around it breathes. */
+  @property --edge { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  #screen-cellar .btn-add {
+    position: relative; color: #F3E7D3; border-color: transparent;
+    background: rgba(255, 255, 255, 0.04);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: 0 0 18px rgba(230, 150, 70, 0.22), 0 8px 22px rgba(0, 0, 0, 0.45);
+    animation: addGlow 4.5s ease-in-out infinite alternate;
+  }
+  #screen-cellar .btn-add::after {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none;
+    background: conic-gradient(from var(--edge),
+      rgba(214, 140, 60, 0.35) 0deg, rgba(255, 205, 140, 0.95) 40deg, rgba(232, 160, 80, 0.45) 90deg,
+      rgba(200, 120, 50, 0.3) 180deg, rgba(240, 175, 95, 0.55) 260deg, rgba(214, 140, 60, 0.35) 360deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: addEdge 7s linear infinite;
+  }
+  @keyframes addEdge { to { --edge: 360deg; } }
+  @keyframes addGlow {
+    from { box-shadow: 0 0 14px rgba(230, 150, 70, 0.16), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    to   { box-shadow: 0 0 24px rgba(240, 165, 85, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #screen-cellar .btn-add, #screen-cellar .btn-add::after { animation: none; }
+  }
   #screen-cellar .cellar-empty-title, #screen-cellar .cellar-empty-text, #screen-cellar .search-empty, #screen-cellar .group-label { color: #CDBFAE; }
   .wax-red   { --wax: #7C1D2A; }
   .wax-white { --wax: #B98A35; }
@@ -2115,6 +2140,10 @@
   }
   .sheet-backdrop .sheet-close [stroke] { stroke: #EDE2CF; }
   .sheet-backdrop .sheet-close { width: 48px; height: 48px; }
+  .sheet-backdrop .sheet-close::after {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.03) 38%,
+      rgba(255, 255, 255, 0.008) 62%, rgba(255, 255, 255, 0.045) 100%);
+  }
   .sheet-backdrop .sheet-close.lit { animation: btnSwell 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), cellarFlame 1.5s linear forwards; }
 
   /* ── THE LANTERN ─────────────────────────────────────
