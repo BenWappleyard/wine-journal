@@ -22,7 +22,7 @@
 <link rel="apple-touch-startup-image" href="launch/1260x2736.jpg" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="launch/1080x2340.jpg" media="(device-width: 360px) and (device-height: 780px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&family=Literata:opsz,wght@7..72,400..700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Caveat+Brush&family=Permanent+Marker&family=Alegreya+Sans:wght@400;500;700;800&family=Literata:opsz,wght@7..72,400..700&family=Inter:wght@400;500&display=swap" media="print" onload="this.media='all'">
 
 <style>
   /* The whole app lives in the cellar's dark. The old daylight palette survives as .daylight,
@@ -2191,6 +2191,14 @@
   }
   /* the hand-sketched wine-page icons are drawn in dark ink: in the dark they're printed in cream */
   .screen:not(.daylight) .tag-img:not(.tag-flag-sk) { filter: invert(1) sepia(0.35) brightness(0.92); }
+
+  /* ── TRIAL: Inter on the home list only ── */
+  #screen-cellar .wine-name, #screen-cellar .wine-meta, #screen-cellar .wine-vintage {
+    font-family: "Inter", "Alegreya Sans", sans-serif;
+  }
+  #screen-cellar :is(#cellar-list, #search-results) .wine-name { font-weight: 500; font-size: 16px; letter-spacing: -0.005em; }
+  #screen-cellar :is(#cellar-list, #search-results) .wine-meta { font-size: 13px; }
+  #screen-cellar .wine-vintage { font-size: 14px; font-weight: 400; }
 
   /* ── CONSISTENCY PASS ─────────────────────────────────
      One set of rules so every screen speaks the same language in the dark. */
