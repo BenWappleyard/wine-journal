@@ -1818,7 +1818,7 @@
     position: relative; color: #FFF4E4; border-color: transparent;
     background: rgba(255, 255, 255, 0.04);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    box-shadow: 0 0 12px rgba(255, 214, 160, 0.16), 0 0 30px rgba(255, 128, 48, 0.12), 0 8px 22px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 10px rgba(255, 190, 110, 0.32), 0 0 30px rgba(255, 120, 25, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45);
     animation: addEdge 26s linear infinite, addGlow 6.5s linear infinite;
   }
   #screen-cellar .btn-add::after {                 /* the lit edge: white-hot, fading to warm white */
@@ -1834,12 +1834,12 @@
   #screen-cellar .btn-add::before {                /* the orange bloom coming off the light */
     content: ""; position: absolute; inset: -7px; border-radius: inherit; padding: 7px; pointer-events: none;
     background: conic-gradient(from var(--edge),
-      rgba(255, 150, 70, 0.1) 0deg, rgba(255, 176, 96, 0.55) 26deg, rgba(255, 132, 52, 0.3) 70deg,
-      rgba(255, 120, 45, 0.08) 150deg, rgba(255, 130, 50, 0.05) 230deg, rgba(255, 150, 70, 0.14) 310deg,
-      rgba(255, 150, 70, 0.1) 360deg);
+      rgba(255, 130, 30, 0.35) 0deg, rgba(255, 165, 60, 1) 28deg, rgba(255, 120, 20, 0.75) 72deg,
+      rgba(255, 110, 15, 0.3) 150deg, rgba(255, 115, 20, 0.22) 230deg, rgba(255, 135, 35, 0.45) 310deg,
+      rgba(255, 130, 30, 0.35) 360deg);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
-    filter: blur(5px);
+    filter: blur(6px); mix-blend-mode: screen;     /* adds light, never darkens: orange, not brown */
     animation: addFlicker 5.3s linear -2.1s infinite;
   }
   @keyframes addEdge { to { --edge: 360deg; } }       /* the light drifts round very slowly */
@@ -1849,13 +1849,13 @@
     88% { opacity: 0.97; } 100% { opacity: 0.9; }
   }
   @keyframes addGlow {                                /* the warm halo flickers with it */
-    0%   { box-shadow: 0 0 12px rgba(255, 214, 160, 0.15), 0 0 30px rgba(255, 128, 48, 0.11), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    17%  { box-shadow: 0 0 14px rgba(255, 220, 170, 0.2), 0 0 34px rgba(255, 134, 52, 0.15), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    29%  { box-shadow: 0 0 11px rgba(255, 210, 155, 0.13), 0 0 28px rgba(255, 124, 46, 0.1), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    48%  { box-shadow: 0 0 15px rgba(255, 224, 176, 0.22), 0 0 36px rgba(255, 138, 54, 0.17), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    61%  { box-shadow: 0 0 12px rgba(255, 214, 160, 0.16), 0 0 30px rgba(255, 128, 48, 0.12), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    83%  { box-shadow: 0 0 14px rgba(255, 220, 170, 0.2), 0 0 33px rgba(255, 134, 52, 0.15), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    100% { box-shadow: 0 0 12px rgba(255, 214, 160, 0.15), 0 0 30px rgba(255, 128, 48, 0.11), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    0%   { box-shadow: 0 0 10px rgba(255, 190, 110, 0.32), 0 0 30px rgba(255, 120, 25, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    17%  { box-shadow: 0 0 12px rgba(255, 196, 118, 0.4), 0 0 34px rgba(255, 126, 30, 0.38), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    29%  { box-shadow: 0 0 9px rgba(255, 186, 105, 0.28), 0 0 28px rgba(255, 116, 22, 0.26), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    48%  { box-shadow: 0 0 13px rgba(255, 200, 122, 0.44), 0 0 36px rgba(255, 130, 32, 0.42), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    61%  { box-shadow: 0 0 10px rgba(255, 190, 110, 0.33), 0 0 30px rgba(255, 120, 25, 0.31), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    83%  { box-shadow: 0 0 12px rgba(255, 196, 118, 0.4), 0 0 33px rgba(255, 126, 30, 0.37), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    100% { box-shadow: 0 0 10px rgba(255, 190, 110, 0.32), 0 0 30px rgba(255, 120, 25, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
   }
   @media (prefers-reduced-motion: reduce) {
     #screen-cellar .btn-add, #screen-cellar .btn-add::after, #screen-cellar .btn-add::before { animation: none; }
