@@ -1818,15 +1818,15 @@
     position: relative; color: #FFF4E4; border-color: transparent;
     background: rgba(255, 255, 255, 0.04);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    box-shadow: 0 0 26px rgba(255, 130, 40, 0.2), 0 8px 22px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 7px rgba(219, 105, 69, 0.5), 0 0 28px rgba(219, 105, 69, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45);
     animation: addEdge 26s linear infinite, addGlow 6.5s linear infinite;
   }
   #screen-cellar .btn-add::after {                 /* the lit edge: white-hot, fading to warm white */
     content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
     background: conic-gradient(from var(--edge),
-      rgba(255, 226, 186, 0.22) 0deg, rgba(255, 253, 246, 1) 30deg, rgba(255, 232, 196, 0.7) 66deg,
-      rgba(255, 214, 165, 0.24) 130deg, rgba(255, 206, 155, 0.13) 220deg, rgba(255, 232, 200, 0.34) 300deg,
-      rgba(255, 226, 186, 0.22) 360deg);
+      rgba(219, 105, 69, 0.55) 0deg, rgba(255, 246, 232, 1) 30deg, rgba(240, 150, 105, 0.9) 62deg,
+      rgba(219, 105, 69, 0.7) 120deg, rgba(219, 105, 69, 0.45) 220deg, rgba(228, 125, 85, 0.65) 300deg,
+      rgba(219, 105, 69, 0.55) 360deg);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
     animation: addFlicker 5.3s linear infinite;
@@ -1837,14 +1837,14 @@
     44% { opacity: 1; } 52% { opacity: 0.79; } 63% { opacity: 0.92; } 77% { opacity: 0.74; }
     88% { opacity: 0.97; } 100% { opacity: 0.9; }
   }
-  @keyframes addGlow {                                /* a soft halo that just fades away, wavering */
-    0%   { box-shadow: 0 0 26px rgba(255, 130, 40, 0.2), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    17%  { box-shadow: 0 0 30px rgba(255, 136, 44, 0.27), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    29%  { box-shadow: 0 0 24px rgba(255, 126, 38, 0.17), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    48%  { box-shadow: 0 0 32px rgba(255, 140, 46, 0.29), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    61%  { box-shadow: 0 0 26px rgba(255, 130, 40, 0.21), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    83%  { box-shadow: 0 0 29px rgba(255, 136, 44, 0.25), 0 8px 22px rgba(0, 0, 0, 0.45); }
-    100% { box-shadow: 0 0 26px rgba(255, 130, 40, 0.2), 0 8px 22px rgba(0, 0, 0, 0.45); }
+  @keyframes addGlow {                                /* Ben's orange (#DB6945), fading softly away, wavering */
+    0%   { box-shadow: 0 0 7px rgba(219, 105, 69, 0.5), 0 0 28px rgba(219, 105, 69, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    17%  { box-shadow: 0 0 8px rgba(219, 105, 69, 0.6), 0 0 32px rgba(219, 105, 69, 0.38), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    29%  { box-shadow: 0 0 6px rgba(219, 105, 69, 0.44), 0 0 26px rgba(219, 105, 69, 0.26), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    48%  { box-shadow: 0 0 9px rgba(219, 105, 69, 0.64), 0 0 34px rgba(219, 105, 69, 0.4), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    61%  { box-shadow: 0 0 7px rgba(219, 105, 69, 0.5), 0 0 28px rgba(219, 105, 69, 0.31), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    83%  { box-shadow: 0 0 8px rgba(219, 105, 69, 0.58), 0 0 31px rgba(219, 105, 69, 0.36), 0 8px 22px rgba(0, 0, 0, 0.45); }
+    100% { box-shadow: 0 0 7px rgba(219, 105, 69, 0.5), 0 0 28px rgba(219, 105, 69, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
   }
   @media (prefers-reduced-motion: reduce) {
     #screen-cellar .btn-add, #screen-cellar .btn-add::after { animation: none; }
