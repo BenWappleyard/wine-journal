@@ -1809,29 +1809,26 @@
   }
   #screen-cellar .glass [fill="var(--ink)"] { fill: #EDE2CF; }
   #screen-cellar .glass [fill="var(--ground)"] { fill: #2A2420; }
-  /* Add wine: the one lit thing on the screen. Its edge is light, not metal: a near-white hot
-     core like a flame, falling off into pale warm white, with a soft orange halo that simply
-     fades away around it (no defined edge). The bright spot drifts very slowly round the edge and the whole light wavers
-     irregularly, like a candle. */
-  @property --edge { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+  /* Add wine: the one lit thing on the screen, like a candle. Its edge is light, not metal: white-hot
+     at the bottom, warming into orange as it rises round the sides, with a soft orange halo that
+     simply fades away (no defined edge). Nothing travels; the light only wavers, irregularly. */
   #screen-cellar .btn-add {
     position: relative; color: #FFF4E4; border-color: transparent;
     background: rgba(255, 255, 255, 0.04);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     box-shadow: 0 0 7px rgba(219, 105, 69, 0.5), 0 0 28px rgba(219, 105, 69, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45);
-    animation: addEdge 26s linear infinite, addGlow 6.5s linear infinite;
+    animation: addGlow 6.5s linear infinite;
   }
   #screen-cellar .btn-add::after {                 /* the lit edge: white-hot, fading to warm white */
     content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
-    background: conic-gradient(from var(--edge),
-      rgba(219, 105, 69, 0.55) 0deg, rgba(255, 246, 232, 1) 30deg, rgba(240, 150, 105, 0.9) 62deg,
-      rgba(219, 105, 69, 0.7) 120deg, rgba(219, 105, 69, 0.45) 220deg, rgba(228, 125, 85, 0.65) 300deg,
-      rgba(219, 105, 69, 0.55) 360deg);
+    background: conic-gradient(from 0deg,         /* white-hot at the bottom, like a flame's base */
+      rgba(219, 105, 69, 0.42) 0deg, rgba(219, 105, 69, 0.6) 100deg, rgba(240, 160, 115, 0.9) 150deg,
+      rgba(255, 246, 232, 1) 180deg, rgba(240, 160, 115, 0.9) 210deg, rgba(219, 105, 69, 0.6) 260deg,
+      rgba(219, 105, 69, 0.42) 360deg);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
     animation: addFlicker 5.3s linear infinite;
   }
-  @keyframes addEdge { to { --edge: 360deg; } }       /* the light drifts round very slowly */
   @keyframes addFlicker {                              /* and wavers, irregularly, like a flame */
     0% { opacity: 0.9; } 11% { opacity: 0.76; } 19% { opacity: 0.95; } 31% { opacity: 0.82; }
     44% { opacity: 1; } 52% { opacity: 0.79; } 63% { opacity: 0.92; } 77% { opacity: 0.74; }
