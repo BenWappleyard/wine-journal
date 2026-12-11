@@ -2192,6 +2192,50 @@
   /* the hand-sketched wine-page icons are drawn in dark ink: in the dark they're printed in cream */
   .screen:not(.daylight) .tag-img:not(.tag-flag-sk) { filter: invert(1) sepia(0.35) brightness(0.92); }
 
+  /* ── CONSISTENCY PASS ─────────────────────────────────
+     One set of rules so every screen speaks the same language in the dark. */
+
+  /* Bottle shots: the 'multiply' trick melted white shop backgrounds into the old light pages,
+     but on the dark it buries the bottle. Bottle shots are cut out already, so show them as they
+     are; only a lantern-lit page keeps the old blend. */
+  .detail-photo.is-web, .match-photo.is-web, #strip-photo.is-web, .form-photo img.is-web,
+  #photo-viewer-img.is-web { mix-blend-mode: normal; }
+  .daylight .detail-photo.is-web { mix-blend-mode: multiply; }
+
+  /* Labels (Tasted, Where, Drink, form field names, section labels): the same small printed
+     capitals as the wine tags — never a random bold. */
+  .cellar-count-label, .detail-meta-cell-label, .detail-section-label, .field-label, .group-label,
+  .match-eyebrow, .wash-label, .meta-field-lbl, .form-photo-label {
+    font-family: "Literata", "Alegreya Sans", serif; font-weight: 400; font-size: 13px;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted);
+  }
+
+  /* Titles: Literata, regular weight, like the wine names */
+  .tasting-title, .sheet-title, .cellar-empty-title {
+    font-family: "Literata", "Alegreya Sans", serif; font-weight: 400; color: var(--heading);
+  }
+  .tasting-title { font-size: 24px; }
+  .cellar-empty-title { font-size: 20px; }
+  .sheet-backdrop .sheet-title { color: #F1E6D4; }
+
+  /* Small pill buttons (Add/Change photo): the same clear glass as everything else */
+  .screen:not(.daylight) .form-photo-change {
+    position: relative; border: none; color: #EDE2CF; font-weight: 500;
+    background: rgba(255, 255, 255, 0.035);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  }
+  .screen:not(.daylight) .form-photo-change::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.07) 38%,
+      rgba(255, 255, 255, 0.02) 62%, rgba(255, 255, 255, 0.1) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+  .screen:not(.daylight) .form-photo-box { background: rgba(255, 255, 255, 0.03); }
+  .meta-field-lbl { width: 104px; }               /* room for APPELLATION in capitals */
+  /* a soft warm glow behind the bottle on a dark wine page, like the bottles on the home screen */
+  .screen:not(.daylight) .detail-photo.is-web { filter: drop-shadow(0 0 16px rgba(255, 200, 140, 0.16)); }
+
   /* ── SUCCESS TOAST ───────────────────────────────── */
   .toast {
     position: fixed;
